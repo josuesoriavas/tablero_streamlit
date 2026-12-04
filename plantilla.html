@@ -41,7 +41,7 @@
   .ic-delta { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
   .ic-delta.up { color: #1e8a4c; } .ic-delta.down { color: #d4471f; } .ic-delta.eq { color: var(--ink2); }
   .ic-sec { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-rows: minmax(0, 1fr); }
-  #icpa { grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr) minmax(0, 1fr); }
+  #icpa { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
   #subindices { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   #tabla-subindices { grid-row: 1 / span 2; }
   #indicadores { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
@@ -132,6 +132,13 @@
   .ic-chart svg { display: block; width: 100%; overflow: visible; }
   .ic-chart text { font-size: 11.5px; fill: var(--ink2); font-family: var(--font); }
   .ic-chart .fuerte { fill: var(--ink); font-weight: 600; }
+  #icpa[data-vista-activa="b"] { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-auto-flow: row; }
+  .ic-evol { flex: 1 1 0; min-height: 0; display: grid; gap: 4px 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(150px, 0.42fr) minmax(0, 1fr); grid-template-areas: "rank pje" "radar radar"; }
+  .ic-evol > div { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+  .ic-evol-rank { grid-area: rank; } .ic-evol-pje { grid-area: pje; } .ic-evol-radar { grid-area: radar; }
+  .compacto .ic-evol { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "rank radar" "pje radar"; }
   .ic-tit { font-size: 12.5px; font-weight: 600; color: var(--ink); margin: 8px 0 2px; flex: none; }
   .ic-leyenda { font-size: 12px; color: var(--ink); line-height: 1.6; margin-top: 6px; flex: none; display: flex; flex-wrap: wrap; gap: 2px 12px; }
   .ic-leyenda b { flex-basis: 100%; font-weight: 600; color: var(--ink2); font-size: 11.5px; }
@@ -164,6 +171,9 @@
   .movil .ic-card { overflow: visible; }
   .movil .ic-cols { grid-template-columns: minmax(0, 1fr); }
   .movil .ic-llena { flex: none; height: 420px; }
+  .movil .ic-evol { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "rank" "pje" "radar"; }
+  .movil .ic-evol-rank .ic-llena, .movil .ic-evol-pje .ic-llena { height: 160px; }
+  .movil .ic-evol-radar .ic-llena { height: 340px; }
   .movil .ic-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .movil #perfil-resumen .ic-ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .movil #perfil-resumen .ic-ficha > div + div { border-left: 0; padding-left: 0; }
@@ -225,10 +235,14 @@
       <div class="ic-card" id="evolucion" data-vista="b">
         <div class="ic-pill">Evolución del departamento, 2024–2025</div>
         <div class="ic-ficha dash-skeleton" data-draw="ficha" data-source="valores" style="min-height:70px"></div>
-        <div class="ic-tit">Ranking</div>
-        <div class="ic-chart dash-skeleton" data-draw="evol_rank" data-source="valores" style="height:104px;flex:none"></div>
-        <div class="ic-tit">Puntaje frente al promedio nacional</div>
-        <div class="ic-chart ic-llena dash-skeleton" data-draw="evol_pje" data-source="valores" style="overflow:hidden"></div>
+        <div class="ic-evol">
+          <div class="ic-evol-rank"><div class="ic-tit">Puesto en el ranking</div>
+            <div class="ic-chart ic-llena dash-skeleton" data-draw="evol_rank" data-source="valores" style="overflow:hidden"></div></div>
+          <div class="ic-evol-pje"><div class="ic-tit">Puntaje y promedio nacional</div>
+            <div class="ic-chart ic-llena dash-skeleton" data-draw="evol_pje" data-source="valores" style="overflow:hidden"></div></div>
+          <div class="ic-evol-radar"><div class="ic-tit">Subíndices: ¿cuál mejoró más?</div>
+            <div class="ic-chart ic-llena dash-skeleton" data-draw="radar_evol" data-source="valores" style="overflow:hidden"></div></div>
+        </div>
       </div>
       <div class="ic-card" id="cambio-departamentos" data-vista="b">
         <div class="ic-pill">Cambio del ICRA 2024–2025, con intervalo de confianza al 95 %</div>
@@ -431,7 +445,7 @@
     if (i < txt.length) box.appendChild(document.createTextNode(txt.slice(i)));
     return box;
   };
-  window.IC_TODO = ['kpi_nac', 'kpi_dep', 'kpi_lider', 'tabla_icpa', 'mapa', 'ficha', 'evol_rank', 'evol_pje', 'cambio_chart', 'dep_select', 'sub_chips', 'mapa_sub', 'ranking_sub', 'perfil_resumen', 'posicion_subs', 'evol_subs', 'ficha_titulo', 'ficha_previa', 'ficha_botones', 'ficha_lista', 'brecha_subs', 'tabla_ind', 'ind_select', 'barras_ind'];
+  window.IC_TODO = ['kpi_nac', 'kpi_dep', 'kpi_lider', 'tabla_icpa', 'mapa', 'ficha', 'evol_rank', 'evol_pje', 'radar_evol', 'cambio_chart', 'dep_select', 'sub_chips', 'mapa_sub', 'ranking_sub', 'perfil_resumen', 'posicion_subs', 'evol_subs', 'ficha_titulo', 'ficha_previa', 'ficha_botones', 'ficha_lista', 'brecha_subs', 'tabla_ind', 'ind_select', 'barras_ind'];
   window.IC_redibujar = () => window.IC_TODO.forEach((n) => dash.draw(n));
   window.IC_elegirDep = (dep) => { if (dep === 'Callao' || dep === 'Nacional') return; window.ICPA.dep = dep; window.IC_redibujar(); };
 </script>
@@ -605,49 +619,132 @@
     if (rc) caja('Cambio', ICsg(+rc.cambio), rc.significativo === 'Sí' ? 'signif.' : 'no signif.');
   });
 
+  // Años con datos (si se agregan 2022 o 2023 a los JSON, los gráficos los toman solos)
+  const IC_anios = (d) => [...new Set(d.data.map((r) => +r.anio))].sort((a, b) => a - b);
+  const IC_dims = (el, hMin) => ({ W: el.clientWidth || 300, H: el.clientHeight > 60 ? el.clientHeight - 4 : hMin });
+
+  // Puesto en el ranking: columnas, más alta = mejor puesto
   dash.draw('evol_rank', (el) => {
     const d = dash.data('valores'); if (IC_espera(el, d)) return;
     el.replaceChildren();
-    const pts = [2024, 2025].map((a) => ({ a, r: IC_rank(d.data, a, 'ICPA').get(ICPA.dep) })).filter((p) => p.r);
+    const pts = IC_anios(d).map((a) => ({ a, r: IC_rank(d.data, a, 'ICPA').get(ICPA.dep) })).filter((p) => p.r);
     if (!pts.length) { el.textContent = 'Elige un departamento.'; return; }
-    const W = el.clientWidth || 360, H = 104, m = 46;
-    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', `Puesto de ${ICPA.dep} en 2024 y 2025`);
-    const x = d3.scalePoint().domain([2024, 2025]).range([m, W - m]), y = d3.scaleLinear().domain([1, 24]).range([22, H - 30]);
-    [1, 6.5, 12.5, 18.5, 24].forEach((v) => svg.append('line').attr('x1', m - 20).attr('x2', W - m + 20).attr('y1', y(v)).attr('y2', y(v)).style('stroke', '#e6e9ef'));
-    svg.append('text').attr('x', m - 24).attr('y', y(1)).attr('dy', '0.35em').attr('text-anchor', 'end').text('1°');
-    svg.append('text').attr('x', m - 24).attr('y', y(24)).attr('dy', '0.35em').attr('text-anchor', 'end').text('24°');
-    svg.append('path').datum(pts).attr('d', d3.line().x((p) => x(p.a)).y((p) => y(p.r.pos)).curve(d3.curveMonotoneX)).style('fill', 'none').style('stroke', '#0d4a2f').style('stroke-width', 3);
-    svg.selectAll('circle').data(pts).join('circle').attr('cx', (p) => x(p.a)).attr('cy', (p) => y(p.r.pos)).attr('r', 5).style('fill', '#0d4a2f').style('stroke', '#fff').style('stroke-width', 2);
-    svg.selectAll('text.v').data(pts).join('text').attr('class', 'v fuerte').attr('x', (p) => x(p.a)).attr('y', (p) => y(p.r.pos) - 11).attr('text-anchor', 'middle').style('font-size', '13px').text((p) => `${p.r.pos}°`);
-    svg.selectAll('text.a').data(pts).join('text').attr('class', 'a').attr('x', (p) => x(p.a)).attr('y', H - 6).attr('text-anchor', 'middle').text((p) => p.a);
+    const { W, H } = IC_dims(el, 110), n = pts[0].r.n, top = 20, bot = 20, ml = 30;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `Puesto de ${ICPA.dep} en el ranking del ICRA: ${pts.map((p) => `${p.a}, ${p.r.pos}°`).join('; ')}`);
+    const x = d3.scaleBand().domain(pts.map((p) => p.a)).range([ml, W - 4]).paddingInner(0.35).paddingOuter(0.2);
+    const y = d3.scaleLinear().domain([n + 1, 1]).range([H - bot, top]);
+    const bw = Math.min(56, x.bandwidth()), dx = (x.bandwidth() - bw) / 2;
+    svg.append('line').attr('x1', ml).attr('x2', W - 4).attr('y1', y(1)).attr('y2', y(1)).style('stroke', '#e6e9ef').style('stroke-dasharray', '3 3');
+    svg.append('text').attr('x', ml - 6).attr('y', y(1)).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10.5px').text('1°');
+    svg.append('text').attr('x', ml - 6).attr('y', H - bot).attr('dy', '-0.1em').attr('text-anchor', 'end').style('font-size', '10.5px').text(`${n}°`);
+    svg.append('line').attr('x1', ml).attr('x2', W - 4).attr('y1', H - bot).attr('y2', H - bot).style('stroke', '#9aa5b4');
+    const tip = IC_tip(el);
+    pts.forEach((p) => {
+      const x0 = x(p.a) + dx, yt = y(p.r.pos);
+      svg.append('path').attr('d', `M${x0},${H - bot}V${yt + 4}q0,-4 4,-4h${bw - 8}q4,0 4,4V${H - bot}Z`)
+        .style('fill', p.a === ICPA.anio ? '#1e8a4c' : '#b7c2cd')
+        .on('mousemove', (ev) => tip.show(ev, [[`${ICPA.dep} ${p.a}`, ''], [`${p.r.pos}° de ${p.r.n}`, 'puesto'], [ICf1(p.r.valor), 'puntaje']])).on('mouseleave', () => tip.hide());
+      svg.append('text').attr('class', 'fuerte').attr('x', x0 + bw / 2).attr('y', yt - 5).attr('text-anchor', 'middle').style('font-size', '13px').text(`${p.r.pos}°`);
+      svg.append('text').attr('x', x0 + bw / 2).attr('y', H - 4).attr('text-anchor', 'middle').text(p.a);
+    });
   });
+
+  // Puntaje del departamento y promedio nacional: dos líneas con etiqueta propia
   dash.draw('evol_pje', (el) => {
     const d = dash.data('valores'); if (IC_espera(el, d)) return;
     el.replaceChildren();
-    const pts = [2024, 2025].map((a) => ({ a, r: IC_rank(d.data, a, 'ICPA').get(ICPA.dep), n: IC_nac(d.data, a, 'ICPA') })).filter((p) => p.r);
-    if (!pts.length) { el.textContent = '—'; return; }
-    const W = el.clientWidth || 360, Hd = el.clientHeight > 90 ? el.clientHeight - 4 : 150;
-    const bh = Math.max(18, Math.min(34, (Hd - 60) / 2.6)), paso = bh * 1.9, H = Math.min(Hd, 40 + paso * pts.length + 10);
-    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', `Puntaje ICRA de ${ICPA.dep} frente al promedio nacional, 2024 y 2025`);
-    const ml = 42, mr = 46, top = 30;
-    const x = d3.scaleLinear().domain([0, Math.max(50, Math.ceil(d3.max(pts, (p) => Math.max(p.r.valor, p.n || 0)) / 10) * 10)]).range([ml, W - mr]);
-    x.ticks(5).forEach((t) => {
-      svg.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', top - 4).attr('y2', H - 4).style('stroke', t ? '#e8ebef' : '#9aa5b4');
-      svg.append('text').attr('x', x(t)).attr('y', H - 0).attr('text-anchor', 'middle').style('font-size', '10.5px').text(t);
+    const pts = IC_anios(d).map((a) => ({ a, r: IC_rank(d.data, a, 'ICPA').get(ICPA.dep), n: IC_nac(d.data, a, 'ICPA') })).filter((p) => p.r && p.n != null);
+    if (!pts.length) { el.textContent = 'Elige un departamento.'; return; }
+    const { W, H } = IC_dims(el, 110), top = 24, bot = 20, ml = 26, mr = 26;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `Puntaje ICRA de ${ICPA.dep} y promedio nacional: ${pts.map((p) => `${p.a}, ${ICf1(p.r.valor)} y ${ICf1(p.n)}`).join('; ')}`);
+    const vs = pts.flatMap((p) => [p.r.valor, p.n]);
+    const y = d3.scaleLinear().domain([Math.floor(d3.min(vs) / 5) * 5 - 2, Math.ceil(d3.max(vs) / 5) * 5 + 2]).range([H - bot - 6, top + 10]);
+    const x = d3.scalePoint().domain(pts.map((p) => p.a)).range([ml, W - mr]).padding(pts.length > 1 ? 0.15 : 0.5);
+    svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', H - bot).attr('y2', H - bot).style('stroke', '#e6e9ef');
+    pts.forEach((p) => svg.append('text').attr('x', x(p.a)).attr('y', H - 4).attr('text-anchor', 'middle').text(p.a));
+    const S = [{ k: 'dep', t: ICPA.dep, c: '#1e8a4c', v: (p) => p.r.valor, dash: null }, { k: 'nac', t: 'Promedio nacional', c: '#5d6879', v: (p) => p.n, dash: '5 4' }];
+    S.forEach((s) => {
+      svg.append('path').datum(pts).attr('d', d3.line().x((p) => x(p.a)).y((p) => y(s.v(p)))).style('fill', 'none').style('stroke', s.c).style('stroke-width', s.k === 'dep' ? 2.5 : 2).style('stroke-dasharray', s.dash);
+      pts.forEach((p) => {
+        const arriba = s.k === 'dep' ? p.r.valor >= p.n : p.n > p.r.valor;
+        svg.append('circle').attr('cx', x(p.a)).attr('cy', y(s.v(p))).attr('r', s.k === 'dep' ? 4.5 : 3.5).style('fill', s.k === 'dep' ? s.c : '#fff').style('stroke', s.k === 'dep' ? '#fff' : s.c).style('stroke-width', s.k === 'dep' ? 1.5 : 2);
+        svg.append('text').attr('class', s.k === 'dep' ? 'fuerte' : '').attr('x', x(p.a)).attr('y', y(s.v(p)) + (arriba ? -9 : 16)).attr('text-anchor', 'middle').text(ICf1(s.v(p)));
+      });
+    });
+    const ley = svg.append('g').attr('transform', 'translate(0,8)');
+    let lx = 0;
+    S.forEach((s) => {
+      ley.append('line').attr('x1', lx).attr('x2', lx + 16).style('stroke', s.c).style('stroke-width', 2.5).style('stroke-dasharray', s.dash);
+      const t = ley.append('text').attr('x', lx + 21).attr('dy', '0.35em').text(s.t);
+      lx += 21 + t.node().getComputedTextLength() + 14;
     });
     const tip = IC_tip(el);
-    pts.forEach((p, i) => {
-      const yc = top + i * paso + paso / 2 - 6;
-      svg.append('text').attr('x', ml - 8).attr('y', yc).attr('dy', '0.35em').attr('text-anchor', 'end').attr('class', 'fuerte').text(p.a);
-      svg.append('rect').attr('x', x(0)).attr('y', yc - bh / 2).attr('height', bh).attr('width', Math.max(0, x(p.r.valor) - x(0))).attr('rx', 4)
-        .style('fill', p.a === ICPA.anio ? '#1e8a4c' : '#8fa3b5')
-        .on('mousemove', (ev) => tip.show(ev, [[`${ICPA.dep} ${p.a}`, ''], [ICf1(p.r.valor), 'puntaje'], [p.n == null ? '—' : ICf1(p.n), 'promedio nacional']])).on('mouseleave', () => tip.hide());
-      if (p.n != null) svg.append('line').attr('x1', x(p.n)).attr('x2', x(p.n)).attr('y1', yc - bh / 2 - 5).attr('y2', yc + bh / 2 + 5).style('stroke', '#0d4a2f').style('stroke-width', 2.5);
-      svg.append('text').attr('x', Math.max(x(p.r.valor), p.n == null ? 0 : x(p.n)) + 7).attr('y', yc).attr('dy', '0.35em').attr('class', 'fuerte').style('font-size', '13px').text(ICf1(p.r.valor));
+    pts.forEach((p) => svg.append('rect').attr('x', x(p.a) - 22).attr('y', top).attr('width', 44).attr('height', H - top - bot).style('fill', 'transparent')
+      .on('mousemove', (ev) => tip.show(ev, [[`${p.a}`, ''], [ICf1(p.r.valor), ICPA.dep], [ICf1(p.n), 'promedio nacional'], [ICsg(p.r.valor - p.n), 'diferencia']])).on('mouseleave', () => tip.hide()));
+  });
+
+  // Subíndices del departamento: año anterior y año elegido, para ver cuál mejoró más
+  dash.draw('radar_evol', (el) => {
+    const d = dash.data('valores'); if (IC_espera(el, d)) return;
+    el.replaceChildren();
+    const anios = IC_anios(d), b = ICPA.anio, a = anios.includes(b - 1) ? b - 1 : null;
+    const val = (an, s) => { const r = d.data.find((x) => +x.anio === an && x.dimension === s && x.ambito === ICPA.dep); return r ? +r.valor : null; };
+    const pts = IC_SUBS.map((s) => ({ s, a: a == null ? null : val(a, s), b: val(b, s) }));
+    if (pts.some((p) => p.b == null)) { el.textContent = 'Elige un departamento.'; return; }
+    const { W, H } = IC_dims(el, 200);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `Subíndices de ${ICPA.dep}${a ? ` en ${a} y ${b}` : ` en ${b}`}`);
+    const conA = pts.filter((p) => p.a != null), difs = conA.map((p) => ({ s: p.s, d: p.b - p.a })).sort((x1, x2) => x2.d - x1.d);
+    const notas = [];
+    if (difs.length && difs[0].d >= 0.05) notas.push(`Mayor avance: ${difs[0].s} (${ICsg(difs[0].d)})`);
+    if (difs.length && difs[difs.length - 1].d <= -0.05) notas.push(`Mayor retroceso: ${difs[difs.length - 1].s} (${ICsg(difs[difs.length - 1].d)})`);
+    const CORTO = { Sostenibilidad: 'Sostenib.', Financiamiento: 'Financiam.', 'Calidad e inocuidad': 'Calidad' };
+    const nombres = (p, corto) => (corto ? [CORTO[p.s] || p.s] : p.s === 'Calidad e inocuidad' ? ['Calidad e', 'inocuidad'] : [p.s]);
+    const angosto = (W / 2 - IC_ancho(svg, pts.flatMap((p) => nombres(p, false))) * 1.06 - 16) / 0.975 < 85;
+    const lineas = (p) => [...nombres(p, angosto), ...(p.a != null ? [ICsg(p.b - p.a)] : [])];
+    const lw = Math.ceil(IC_ancho(svg, pts.flatMap((p) => lineas(p).slice(0, p.a != null ? -1 : undefined))) * 1.06), una = notas.length && IC_ancho(svg, [notas.join('  ·  ')]) < W - 8;
+    const capH = notas.length && H > 330 ? (una ? 22 : 38) : 0;
+    const R = Math.max(30, Math.min((W / 2 - lw - 16) / 0.975, (H - 66 - capH) / 2.09)), cx = W / 2;
+    const y0 = Math.max(0, (H - (2.09 * R + 66 + capH)) / 2), cy = y0 + 1.1 * R + 35;
+    const max = Math.max(10, Math.ceil(d3.max(pts.flatMap((p) => [p.a, p.b]).filter((v) => v != null)) / 10) * 10);
+    const r = d3.scaleLinear().domain([0, max]).range([0, R]);
+    const ang = (i) => (Math.PI * 2 * i) / pts.length - Math.PI / 2;
+    const xy = (i, v) => [cx + Math.cos(ang(i)) * r(v), cy + Math.sin(ang(i)) * r(v)];
+    [0.25, 0.5, 0.75, 1].forEach((k) => {
+      svg.append('polygon').attr('points', pts.map((p, i) => xy(i, max * k).join(',')).join(' ')).style('fill', k === 1 ? '#f7f9fc' : 'none').style('stroke', '#e1e5ec');
+      svg.append('text').attr('x', cx + 4).attr('y', cy - r(max * k)).attr('dy', '-0.25em').style('font-size', '9.5px').text(Math.round(max * k));
     });
-    const ley = svg.append('g').attr('transform', `translate(${ml},10)`), lx = 0;
-    ley.append('line').attr('x1', lx).attr('x2', lx).attr('y1', -7).attr('y2', 7).style('stroke', '#0d4a2f').style('stroke-width', 2.5);
-    ley.append('text').attr('x', lx + 7).attr('dy', '0.35em').text('promedio nacional');
+    pts.forEach((p, i) => {
+      const [x2, y2] = xy(i, max), [lx, ly] = xy(i, max * 1.1);
+      svg.append('line').attr('x1', cx).attr('y1', cy).attr('x2', x2).attr('y2', y2).style('stroke', '#e1e5ec');
+      const ls = lineas(p), n = ls.length, an = Math.abs(lx - cx) < 5 ? 'middle' : lx > cx ? 'start' : 'end';
+      const yf = i === 0 ? ly - 8 - (n - 1) * 13 : ly > cy + R * 0.5 ? ly + 12 : ly - ((n - 1) * 13) / 2 + 4;
+      const t = svg.append('text').attr('text-anchor', an);
+      ls.forEach((l, k) => t.append('tspan').attr('x', lx).attr('y', yf + k * 13).attr('class', p.a != null && k === n - 1 ? '' : 'fuerte').style('font-size', p.a != null && k === n - 1 ? '11px' : null).text(l));
+    });
+    const poli = (k, c, op, w, dash) => svg.append('polygon').attr('points', pts.map((p, i) => xy(i, p[k]).join(',')).join(' '))
+      .style('fill', c).style('fill-opacity', op).style('stroke', c).style('stroke-width', w).style('stroke-dasharray', dash).style('stroke-linejoin', 'round');
+    if (conA.length === pts.length) poli('a', '#9aa5b4', 0.1, 1.8, '5 4');
+    poli('b', '#1e8a4c', 0.2, 2.2, null);
+    const tip = IC_tip(el);
+    pts.forEach((p, i) => {
+      if (p.a != null) svg.append('circle').attr('cx', xy(i, p.a)[0]).attr('cy', xy(i, p.a)[1]).attr('r', 3).style('fill', '#fff').style('stroke', '#9aa5b4').style('stroke-width', 1.5);
+      svg.append('circle').attr('cx', xy(i, p.b)[0]).attr('cy', xy(i, p.b)[1]).attr('r', 4.5).style('fill', '#1e8a4c').style('stroke', '#fff').style('stroke-width', 1.5);
+      const [hx, hy] = xy(i, Math.max(p.a || 0, p.b) / 2 + max / 4);
+      svg.append('circle').attr('cx', hx).attr('cy', hy).attr('r', Math.max(14, R / 3.2)).style('fill', 'transparent')
+        .on('mousemove', (ev) => tip.show(ev, [[p.s, ''], ...(p.a != null ? [[ICf1(p.a), String(a)]] : []), [ICf1(p.b), String(b)], ...(p.a != null ? [[ICsg(p.b - p.a), 'cambio']] : [])]))
+        .on('mouseleave', () => tip.hide());
+    });
+    const ley = svg.append('g').attr('transform', `translate(0,${y0 + 8})`);
+    let lx = 0;
+    [[a, '#9aa5b4', '5 4', 1.8], [b, '#1e8a4c', null, 2.5]].filter(([an]) => an != null && (an === b || conA.length === pts.length)).forEach(([an, c, dash, w]) => {
+      ley.append('line').attr('x1', lx).attr('x2', lx + 16).style('stroke', c).style('stroke-width', w).style('stroke-dasharray', dash);
+      const t = ley.append('text').attr('x', lx + 21).attr('dy', '0.35em').text(an);
+      lx += 21 + t.node().getComputedTextLength() + 14;
+    });
+    (capH ? (una ? [notas.join('  ·  ')] : notas) : []).forEach((t, i, arr) => svg.append('text').attr('x', cx).attr('y', cy + 0.99 * R + 48 + i * 16).attr('text-anchor', 'middle').style('font-size', '11.5px').text(t));
   });
 
   // Cambio por departamento con intervalo de confianza
