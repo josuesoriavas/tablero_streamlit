@@ -13,6 +13,8 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
+import textos_fichas as TF
+
 st.set_page_config(page_title="ICRA · Tablero", layout="wide", initial_sidebar_state="collapsed")
 BASE = Path(__file__).parent
 FUENTES = ["valores", "cambio", "indicadores", "mapa", "catalogo"]
@@ -46,6 +48,7 @@ def pagina(version):
     entorno = """
 window.__D = %s;
 window.IC_ARCH = %s;
+window.IC_NOMBRES = %s;
 window.__draws = {};
 window.dash = {
   colors: [],
@@ -56,7 +59,7 @@ window.dash = {
   },
   calc: () => {}, setLink: () => {}, onData: () => {},
 };
-""" % (json.dumps(datos, ensure_ascii=False), json.dumps(archivos))
+""" % (json.dumps(datos, ensure_ascii=False), json.dumps(archivos), json.dumps(TF.NOMBRE, ensure_ascii=False))
     final = """
 const __todo = () => Object.keys(window.__draws).forEach((n) => dash.draw(n));
 __todo();
@@ -71,6 +74,6 @@ let __t; window.addEventListener('resize', () => { clearTimeout(__t); __t = setT
 
 
 # La versión (fecha de los archivos) renueva la página guardada cuando cambian la plantilla, los datos o el logo.
-version = max(p.stat().st_mtime for p in [BASE / "plantilla.html", BASE / "assets" / "logo_midagri.png", *(BASE / "datos").glob("*.json"),
+version = max(p.stat().st_mtime for p in [BASE / "plantilla.html", BASE / "textos_fichas.py", BASE / "assets" / "logo_midagri.png", *(BASE / "datos").glob("*.json"),
                                            *(BASE / "static").rglob("*")])
 components.html(pagina(version), height=900, scrolling=True)

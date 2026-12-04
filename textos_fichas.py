@@ -252,3 +252,67 @@ def tipo_respuesta(t):
     if t.startswith('Número'):
         return 'Numérica' + t[len('Número'):]
     return t
+
+
+# Nombre corto y entendible de cada indicador, para el tablero y los títulos de las fichas.
+NOMBRE = {
+    'Rendimiento': 'Rendimiento por hectárea',
+    'Valor vendido por hectárea': 'Ventas agrícolas por hectárea',
+    'Intensidad de uso de la tierra': 'Tierra cosechada sobre tierra total',
+    'Insumos modernos': 'Uso de insumos modernos',
+    'Modalidad de acceso a maquinaria': 'Acceso a maquinaria',
+    'Valor vendido sobre costo': 'Ventas por cada sol de costo',
+    'Diversificación': 'Variedad de cultivos y crianzas',
+    'Proporción vendida': 'Parte de la cosecha que se vende',
+    'Vendió producción agrícola': 'Cultivos con venta',
+    'Vendió producción pecuaria': 'Crianzas con venta',
+    'Lugar de venta': 'Venta fuera de la chacra',
+    'Comprador agrícola': 'Tipo de comprador agrícola',
+    'Destino de la venta agrícola': 'Mercado de destino agrícola',
+    'Comprador pecuario': 'Tipo de comprador pecuario',
+    'Recibió capacitación': 'Productores capacitados',
+    'Recibió asistencia técnica': 'Productores con asistencia técnica',
+    'Conoce las Escuelas de Campo': 'Conoce las Escuelas de Campo',
+    'Uso de información agropecuaria': 'Uso de información agropecuaria',
+    'Acceso a información por medios modernos': 'Información por teléfono, internet o talleres',
+    'Riego tecnificado': 'Parcelas con riego tecnificado',
+    'Fuente de la semilla': 'Origen de la semilla',
+    'Semilla certificada (siembra actual)': 'Siembras con semilla certificada',
+    'Semilla certificada (cultivo cosechado)': 'Cosechas con semilla certificada',
+    'Riego': 'Parcelas con riego',
+    'Manejo de pastos': 'Buenas prácticas en pastos',
+    'Residuos de cultivos': 'Aprovechamiento de restos de cultivos',
+    'Residuos pecuarios': 'Aprovechamiento del estiércol',
+    'Certificación de calidad': 'Productos con certificación de calidad',
+    'Control biológico y manejo integrado de plagas': 'Control biológico de plagas',
+    'Buenas prácticas agrícolas': 'Buenas prácticas agrícolas',
+    'Solicitó crédito': 'Solicitó crédito',
+    'Seguro agropecuario': 'Tiene seguro agropecuario',
+    'Cuenta de ahorro': 'Tiene cuenta de ahorro',
+    'Ahorro en institución formal': 'Ahorro en banco, caja o cooperativa',
+    'Pertenece a una organización': 'Asociado a una organización',
+    'Título de propiedad': 'Parcelas con título de propiedad',
+    'Usuario de agua organizado': 'Registrado como usuario de agua',
+    'Experiencia como productor': 'Años de experiencia',
+    'Producción no afectada': 'Cosechas sin daños',
+    'Motivo de no siembra': 'Motivo de tierras sin cultivar',
+    'Usa información agroclimática': 'Usa información del clima',
+    'Mortalidad animal evitable': 'Crianzas sin muertes evitables',
+    'Alimentación animal': 'Buena alimentación animal',
+    'Sin minas cercanas': 'Sin minas cerca de la chacra',
+    'Informado sobre contaminación de alimentos': 'Informado sobre contaminación de alimentos',
+    'Conoce los límites máximos de contaminantes': 'Conoce los límites de contaminantes',
+    'Almacenamiento de alimentos': 'Buen almacenamiento de la cosecha',
+    'Sabe que los alimentos deben identificarse': 'Sabe que los alimentos se rotulan',
+    'Equipo de protección al aplicar plaguicidas': 'Protección al aplicar plaguicidas',
+    'Manejo de envases de plaguicidas': 'Manejo de envases de plaguicidas',
+    'Sanidad animal': 'Prácticas de sanidad animal',
+    'Ordeño y esquila': 'Buen ordeño y esquila',
+    'Uso responsable de vacunas y medicamentos': 'Aplica vacunas y medicamentos',
+    'Quién recomienda vacunas y medicamentos': 'Vacunas indicadas por un profesional',
+    'Dónde compra vacunas y medicamentos': 'Compra vacunas en lugar autorizado',
+}
+
+
+def nombre(ind):
+    return NOMBRE.get(ind, ind)

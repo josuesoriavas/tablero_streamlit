@@ -431,7 +431,7 @@ def portada(titulo, subtitulo, texto):
 
 
 def ficha_indicador(num, f):
-    filas = [[Paragraph(f'{num}  {esc(f["indicador"])}', S['blanco']), '']]
+    filas = [[Paragraph(f'{num}  {esc(TF.nombre(f["indicador"]))}', S['blanco']), '']]
     estilo = [('SPAN', (0, 0), (-1, 0)), ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(NAVY)),
               ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('BOX', (0, 0), (-1, -1), 0.6, colors.HexColor('#c9d0da')),
               ('LINEBELOW', (0, 1), (-1, -1), 0.4, colors.HexColor('#e6e9ee')),
@@ -513,6 +513,15 @@ def fichas_subindices(ruta):
                 [Paragraph('El ICRA reúne siete subíndices. Cada ficha explica qué mide el subíndice, qué indicadores lo '
                            'componen y cómo se ubicaron los departamentos en 2025.', S['p'])])
     for i, s in enumerate(SUBS, 1):
+        H += pagina_subindice(i, s)
+        if i < len(SUBS):
+            H.append(PageBreak())
+    documento(ruta, 'Fichas técnicas de los subíndices', H)
+
+
+def pagina_subindice(i, s):
+    H = []
+    if True:
         n24, n25 = nac(2024, s), nac(2025, s)
         H.append(Paragraph(f'{i}. {esc(s)}', S['h1']))
         H.append(Spacer(1, 6))
@@ -535,7 +544,7 @@ def fichas_subindices(ruta):
         datos = [[Paragraph(t, S['th']) for t in ['Indicador', 'Definición operacional', 'Nacional 2025']]]
         for ind in inds:
             f = next((r for r in CAT if r['subindice'] == s and r['indicador'] == ind), {})
-            datos.append([Paragraph(f'<b>{esc(ind)}</b>', S['td']), Paragraph(esc(f.get('definicion') or f.get('calculo')), S['td']),
+            datos.append([Paragraph(f'<b>{esc(TF.nombre(ind))}</b>', S['td']), Paragraph(esc(f.get('definicion') or f.get('calculo')), S['td']),
                           f1(ind_val(2025, 'Nacional', s, ind))])
         izq = [Paragraph('Indicadores que lo componen', S['h3']),
                tabla(datos, [30 * mm, 70 * mm, 16 * mm], [('VALIGN', (0, 0), (-1, -1), 'TOP'), ('ALIGN', (2, 0), (2, -1), 'RIGHT')])]
@@ -544,9 +553,19 @@ def fichas_subindices(ruta):
         t = Table([[izq, der]], colWidths=[118 * mm, 62 * mm])
         t.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 0)]))
         H.append(t)
-        if i < len(SUBS):
-            H.append(PageBreak())
-    documento(ruta, 'Fichas técnicas de los subíndices', H)
+    return H
+
+
+def fichas_sueltas(carpeta):
+    """Una ficha en PDF por indicador (de cada subíndice) y por subíndice, para enlazarlas desde el tablero."""
+    (carpeta / 'indicadores').mkdir(parents=True, exist_ok=True)
+    (carpeta / 'subindices').mkdir(parents=True, exist_ok=True)
+    for i, s in enumerate(SUBS, 1):
+        documento(carpeta / 'subindices' / f'ficha_{slug(s)}.pdf', f'Ficha técnica del subíndice {s}', pagina_subindice(i, s))
+        fichas = sorted((r for r in CAT if r['subindice'] == s), key=lambda r: int(r.get('orden') or 0))
+        for j, f in enumerate(fichas, 1):
+            documento(carpeta / 'indicadores' / f'ficha_{slug(s)}__{slug(f["indicador"])}.pdf',
+                      f'Ficha técnica del indicador · {s}', ficha_indicador(f'{i}.{j}', f))
 
 
 def vista_previa(pdf, png_ruta, zoom=1.6):
@@ -568,6 +587,7 @@ def main():
             z.write(fichas / f'ficha_{slug(dep)}.pdf', f'ficha_{slug(dep)}.pdf')
     fichas_indicadores(docs / 'fichas_tecnicas_indicadores_ICRA.pdf')
     fichas_subindices(docs / 'fichas_tecnicas_subindices_ICRA.pdf')
+    fichas_sueltas(docs)
     for nombre in ['fichas_tecnicas_indicadores_ICRA', 'fichas_tecnicas_subindices_ICRA']:
         with fitz.open(str(docs / f'{nombre}.pdf')) as d:
             d[1].get_pixmap(matrix=fitz.Matrix(1.2, 1.2)).save(str(docs / f'{nombre}.png'))

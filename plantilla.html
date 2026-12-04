@@ -22,6 +22,7 @@
   .ic-tab { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; background: none; border-radius: 12px; padding: 10px 2px 9px;
     font: 600 11px var(--font); color: var(--ink2); cursor: pointer; }
   .ic-tab svg { width: 22px; height: 22px; }
+  .ic-tab[hidden] { display: none; }
   .ic-tab:hover { background: #f1f3f5; color: var(--navy); }
   .ic-tab.on { background: var(--azul); color: #fff; }
   .ic-cuerpo { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 4px; }
@@ -44,7 +45,6 @@
   #icpa { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
   #subindices { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   #tabla-subindices { grid-row: 1 / span 2; }
-  #indicadores { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
   #icpa[data-vista-activa="a"], #subindices[data-vista-activa="a"], #subindices[data-vista-activa="b"], #indicadores[data-vista-activa="a"], #indicadores[data-vista-activa="b"] {
     grid-template-columns: none; grid-template-rows: minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   #subindices[data-vista-activa="a"] > .ic-card, #subindices[data-vista-activa="b"] > .ic-card { grid-row: auto; }
@@ -54,6 +54,12 @@
   #subindices[data-vista-activa="b"] > #radar-subindices { grid-column: 1; grid-row: 2 / span 2; }
   #subindices[data-vista-activa="b"] > #brecha-subindices { grid-column: 2; grid-row: 2; }
   #subindices[data-vista-activa="b"] > #evol-subindices { grid-column: 2; grid-row: 3; }
+  #subindices[data-vista-activa="c"] { grid-auto-flow: column; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); }
+  #det-subs .ic-ficha { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ic-pdf { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; color: #b3261e; }
+  .ic-pdf:hover { background: #fbeceb; }
+  .ic-pdf svg { width: 20px; height: 20px; }
+  .ic-t td.ficha { text-align: center; padding: 0 4px; }
   #perfil-resumen { padding-top: 12px; padding-bottom: 12px; align-self: start; }
   #perfil-resumen .ic-ficha { grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 0.8fr)) repeat(2, minmax(0, 1.2fr)); border: 0; padding: 0; gap: 8px 18px; }
   #perfil-resumen .ic-ficha > div + div { border-left: 1px solid var(--line); padding-left: 18px; }
@@ -104,8 +110,12 @@
   .ic-chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font: 500 12.5px var(--font); color: var(--ink2); cursor: pointer; }
   .ic-chips button:hover { border-color: var(--azul-cl); color: var(--navy); }
   .ic-chips button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
-  .ic-cols.ic-cols-sub { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  .ic-cols.ic-cols-sub { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 0.85fr); }
   .ic-filtro.ancho { margin-bottom: 10px; flex: none; }
+  .ic-filtros-fila { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; margin-bottom: 8px; flex: none; }
+  .ic-filtros-fila select { width: 100%; }
+  .ic-tabla-ind { flex: 0 1 auto; min-height: 0; max-height: 52%; }
+  #indicadores { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .ic-filtro.ancho select { width: 100%; }
   .ic-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); gap: 16px; }
   .ic-cols > div { min-height: 0; display: flex; flex-direction: column; }
@@ -174,6 +184,8 @@
   .movil .ic-evol { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "rank" "pje" "radar"; }
   .movil .ic-evol-rank .ic-llena, .movil .ic-evol-pje .ic-llena { height: 160px; }
   .movil .ic-evol-radar .ic-llena { height: 340px; }
+  .movil .ic-tabla-ind { max-height: none; }
+  .movil .ic-filtros-fila { grid-template-columns: minmax(0, 1fr); }
   .movil .ic-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .movil #perfil-resumen .ic-ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .movil #perfil-resumen .ic-ficha > div + div { border-left: 0; padding-left: 0; }
@@ -199,7 +211,7 @@
     <button class="ic-tab" data-tab="subindices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12,3 20,8 20,16 12,21 4,16 4,8"/><polygon points="12,8 16,10.5 15,15.5 9.5,16 8,11"/></svg><span>Subíndices</span></button>
     <button class="ic-tab" data-tab="indicadores" title="Indicadores por subíndice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span>Indicadores</span></button>
     <button class="ic-tab" data-tab="fichas" title="Fichas por departamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14,3 14,8 19,8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg><span>Fichas</span></button>
-    <button class="ic-tab" data-tab="documentacion" title="Documentación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h12v-4"/><line x1="9" y1="8" x2="14" y2="8"/></svg><span>Documentación</span></button>
+    <button class="ic-tab" data-tab="documentacion" title="Documentación" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h12v-4"/><line x1="9" y1="8" x2="14" y2="8"/></svg><span>Documentación</span></button>
   </nav>
 
   <main class="ic-cuerpo">
@@ -233,7 +245,8 @@
         </div>
       </div>
       <div class="ic-card" id="evolucion" data-vista="b">
-        <div class="ic-pill">Evolución del departamento, 2024–2025</div>
+        <div class="ic-cab"><div class="ic-pill">Evolución del departamento</div>
+          <label class="ic-filtro">Departamento <select data-draw="dep_select" aria-label="Departamento" data-source="valores"></select></label></div>
         <div class="ic-ficha dash-skeleton" data-draw="ficha" data-source="valores" style="min-height:70px"></div>
         <div class="ic-evol">
           <div class="ic-evol-rank"><div class="ic-tit">Puesto en el ranking</div>
@@ -256,6 +269,7 @@
         <div class="ic-cab">
           <div class="ic-pill">Ranking y mapa por subíndice</div>
           <div class="ic-chips" data-draw="sub_chips" data-source="valores" role="group" aria-label="Subíndice"></div>
+          <span data-draw="sub_pdf" data-source="valores"></span>
         </div>
         <div class="ic-cols ic-cols-sub">
           <div>
@@ -268,6 +282,10 @@
               </div>
           </div>
           <div class="ic-scroll ic-llena ic-chart dash-skeleton" data-draw="ranking_sub" data-source="valores"></div>
+          <div>
+            <div class="ic-tit" style="margin-top:0" data-draw="cambio_sub_tit" data-source="valores">Cambio por departamento</div>
+            <div class="ic-chart ic-llena ic-scroll dash-skeleton" data-draw="cambio_sub" data-source="valores"></div>
+          </div>
         </div>
       </div>
       <div class="ic-card" id="perfil-resumen" data-vista="b">
@@ -285,6 +303,18 @@
         <div class="ic-pill">Cambio 2024–2025 en cada subíndice</div>
         <div class="ic-chart ic-llena dash-skeleton" data-draw="evol_subs" data-source="valores" style="overflow:hidden"></div>
       </div>
+      <div class="ic-card" id="det-subs" data-vista="c">
+        <div class="ic-pill" data-draw="det_titulo" data-source="valores">¿Qué explica el cambio?</div>
+        <div class="ic-ficha" data-draw="det_resumen" data-source="valores"></div>
+        <div class="ic-tit">Aporte de cada subíndice al cambio del ICRA (puntos)</div>
+        <div class="ic-chart ic-llena dash-skeleton" data-draw="det_aportes" data-source="valores" style="overflow:hidden"></div>
+        <p class="ic-nota">Cada subíndice pesa 1/7 en el ICRA: su aporte es su cambio entre 7. El ajuste recoge a los productores que no tienen los siete subíndices.</p>
+      </div>
+      <div class="ic-card" id="det-inds" data-vista="c">
+        <div class="ic-pill">Indicadores que más cambiaron</div>
+        <div class="ic-scroll ic-llena ic-chart dash-skeleton" data-draw="det_inds" data-source="indicadores"></div>
+        <p class="ic-nota">El subíndice de cada productor promedia solo los indicadores que tiene. Si cambia cuántos productores tienen un indicador (por ejemplo, quienes declaran ventas pecuarias), el subíndice puede moverse más que el promedio de sus indicadores. Un indicador compartido por dos subíndices pesa en ambos.</p>
+      </div>
     </section>
 
     <section class="ic-sec" id="indicadores" hidden>
@@ -298,14 +328,18 @@
               <option value="Financiamiento">5. Financiamiento</option><option value="Resiliencia">6. Resiliencia</option>
               <option value="Calidad e inocuidad">7. Calidad e inocuidad</option></select></label>
         </div>
-        <div class="ic-scroll ic-llena ic-chart dash-skeleton" data-draw="tabla_ind" data-source="indicadores"></div>
+        <div class="ic-scroll ic-chart ic-tabla-ind dash-skeleton" data-draw="tabla_ind" data-source="indicadores"></div>
+        <div class="ic-tit" data-draw="ind_rank_tit" data-source="indicadores">Ranking departamental del indicador</div>
+        <div class="ic-chart ic-llena dash-skeleton" data-draw="ind_rank" data-source="indicadores" style="overflow:hidden"></div>
       </div>
       <div class="ic-card" id="comparativo-indicador" data-vista="b">
-        <div class="ic-pill">Comparativo regional por variable</div>
-        <label class="ic-filtro ancho">Indicador
-          <select data-draw="ind_select" aria-label="Indicador" data-source="indicadores"></select></label>
-        <div class="ic-tit" style="margin-top:0">Departamento frente al promedio nacional</div>
-        <div class="ic-chart ic-llena dash-skeleton" data-draw="barras_ind" data-source="indicadores" style="overflow:hidden"></div>
+        <div class="ic-pill">Comparativo regional por indicador</div>
+        <div class="ic-filtros-fila">
+          <label class="ic-filtro">Indicador <select data-draw="ind_select" aria-label="Indicador" data-source="indicadores"></select></label>
+          <label class="ic-filtro">Departamento <select data-draw="dep_select" aria-label="Departamento" data-source="valores"></select></label>
+        </div>
+        <div class="ic-tit" data-draw="ind_evol_tit" data-source="indicadores">Evolución del indicador</div>
+        <div class="ic-chart ic-llena dash-skeleton" data-draw="ind_evol" data-source="indicadores" style="overflow:hidden"></div>
       </div>
     </section>
 
@@ -445,7 +479,7 @@
     if (i < txt.length) box.appendChild(document.createTextNode(txt.slice(i)));
     return box;
   };
-  window.IC_TODO = ['kpi_nac', 'kpi_dep', 'kpi_lider', 'tabla_icpa', 'mapa', 'ficha', 'evol_rank', 'evol_pje', 'radar_evol', 'cambio_chart', 'dep_select', 'sub_chips', 'mapa_sub', 'ranking_sub', 'perfil_resumen', 'posicion_subs', 'evol_subs', 'ficha_titulo', 'ficha_previa', 'ficha_botones', 'ficha_lista', 'brecha_subs', 'tabla_ind', 'ind_select', 'barras_ind'];
+  window.IC_TODO = ['kpi_nac', 'kpi_dep', 'kpi_lider', 'tabla_icpa', 'mapa', 'ficha', 'evol_rank', 'evol_pje', 'radar_evol', 'cambio_chart', 'dep_select', 'sub_chips', 'mapa_sub', 'ranking_sub', 'perfil_resumen', 'posicion_subs', 'evol_subs', 'ficha_titulo', 'ficha_previa', 'ficha_botones', 'ficha_lista', 'brecha_subs', 'tabla_ind', 'ind_rank_tit', 'ind_rank', 'ind_select', 'ind_evol_tit', 'ind_evol', 'sub_pdf', 'cambio_sub_tit', 'cambio_sub', 'det_titulo', 'det_resumen', 'det_aportes', 'det_inds'];
   window.IC_redibujar = () => window.IC_TODO.forEach((n) => dash.draw(n));
   window.IC_elegirDep = (dep) => { if (dep === 'Callao' || dep === 'Nacional') return; window.ICPA.dep = dep; window.IC_redibujar(); };
 </script>
@@ -455,7 +489,7 @@
   ICPA.tab = 'icpa'; ICPA.vistas = { icpa: 'a', subindices: 'a', indicadores: 'a', fichas: 'a', documentacion: 'a' };
   const VISTAS = {
     icpa: { usa: () => true, op: [['a', 'Ranking y mapa'], ['b', 'Departamento y cambio']] },
-    subindices: { usa: () => true, siempre: true, op: [['a', 'Ranking y mapa'], ['b', 'Perfil del departamento']] },
+    subindices: { usa: () => true, siempre: true, op: [['a', 'Ranking y mapa'], ['b', 'Perfil del departamento'], ['c', 'Detalle del cambio']] },
     indicadores: { usa: () => innerWidth < 1100, op: [['a', 'Tabla de indicadores'], ['b', 'Comparativo regional']] },
     fichas: { usa: () => false, op: [] },
     documentacion: { usa: () => false, op: [] },
@@ -484,7 +518,7 @@
   };
   document.querySelectorAll('.ic-tab').forEach((b) => b.addEventListener('click', () => { abrir(b.dataset.tab); dash.setLink(b.dataset.tab); }));
   const h = (location.hash || '').slice(1);
-  abrir(['icpa', 'subindices', 'indicadores', 'fichas', 'documentacion'].includes(h) ? h : 'icpa');
+  abrir(['icpa', 'subindices', 'indicadores', 'fichas'].includes(h) ? h : 'icpa');
   let IC_tRes;
   window.addEventListener('resize', () => { clearTimeout(IC_tRes); IC_tRes = setTimeout(() => { IC_vistas(); IC_redibujar(); }, 160); });
   document.querySelectorAll('.icpa-anio').forEach((s) => s.addEventListener('change', () => {
@@ -654,35 +688,9 @@
   dash.draw('evol_pje', (el) => {
     const d = dash.data('valores'); if (IC_espera(el, d)) return;
     el.replaceChildren();
-    const pts = IC_anios(d).map((a) => ({ a, r: IC_rank(d.data, a, 'ICPA').get(ICPA.dep), n: IC_nac(d.data, a, 'ICPA') })).filter((p) => p.r && p.n != null);
-    if (!pts.length) { el.textContent = 'Elige un departamento.'; return; }
-    const { W, H } = IC_dims(el, 110), top = 24, bot = 20, ml = 26, mr = 26;
-    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
-      .attr('aria-label', `Puntaje ICRA de ${ICPA.dep} y promedio nacional: ${pts.map((p) => `${p.a}, ${ICf1(p.r.valor)} y ${ICf1(p.n)}`).join('; ')}`);
-    const vs = pts.flatMap((p) => [p.r.valor, p.n]);
-    const y = d3.scaleLinear().domain([Math.floor(d3.min(vs) / 5) * 5 - 2, Math.ceil(d3.max(vs) / 5) * 5 + 2]).range([H - bot - 6, top + 10]);
-    const x = d3.scalePoint().domain(pts.map((p) => p.a)).range([ml, W - mr]).padding(pts.length > 1 ? 0.15 : 0.5);
-    svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', H - bot).attr('y2', H - bot).style('stroke', '#e6e9ef');
-    pts.forEach((p) => svg.append('text').attr('x', x(p.a)).attr('y', H - 4).attr('text-anchor', 'middle').text(p.a));
-    const S = [{ k: 'dep', t: ICPA.dep, c: '#1e8a4c', v: (p) => p.r.valor, dash: null }, { k: 'nac', t: 'Promedio nacional', c: '#5d6879', v: (p) => p.n, dash: '5 4' }];
-    S.forEach((s) => {
-      svg.append('path').datum(pts).attr('d', d3.line().x((p) => x(p.a)).y((p) => y(s.v(p)))).style('fill', 'none').style('stroke', s.c).style('stroke-width', s.k === 'dep' ? 2.5 : 2).style('stroke-dasharray', s.dash);
-      pts.forEach((p) => {
-        const arriba = s.k === 'dep' ? p.r.valor >= p.n : p.n > p.r.valor;
-        svg.append('circle').attr('cx', x(p.a)).attr('cy', y(s.v(p))).attr('r', s.k === 'dep' ? 4.5 : 3.5).style('fill', s.k === 'dep' ? s.c : '#fff').style('stroke', s.k === 'dep' ? '#fff' : s.c).style('stroke-width', s.k === 'dep' ? 1.5 : 2);
-        svg.append('text').attr('class', s.k === 'dep' ? 'fuerte' : '').attr('x', x(p.a)).attr('y', y(s.v(p)) + (arriba ? -9 : 16)).attr('text-anchor', 'middle').text(ICf1(s.v(p)));
-      });
-    });
-    const ley = svg.append('g').attr('transform', 'translate(0,8)');
-    let lx = 0;
-    S.forEach((s) => {
-      ley.append('line').attr('x1', lx).attr('x2', lx + 16).style('stroke', s.c).style('stroke-width', 2.5).style('stroke-dasharray', s.dash);
-      const t = ley.append('text').attr('x', lx + 21).attr('dy', '0.35em').text(s.t);
-      lx += 21 + t.node().getComputedTextLength() + 14;
-    });
-    const tip = IC_tip(el);
-    pts.forEach((p) => svg.append('rect').attr('x', x(p.a) - 22).attr('y', top).attr('width', 44).attr('height', H - top - bot).style('fill', 'transparent')
-      .on('mousemove', (ev) => tip.show(ev, [[`${p.a}`, ''], [ICf1(p.r.valor), ICPA.dep], [ICf1(p.n), 'promedio nacional'], [ICsg(p.r.valor - p.n), 'diferencia']])).on('mouseleave', () => tip.hide()));
+    const anios = IC_anios(d), serie = (amb) => new Map(d.data.filter((r) => r.ambito === amb && r.dimension === 'ICPA').map((r) => [+r.anio, +r.valor]));
+    IC_lineas(el, { anios, hMin: 110, aria: `Puntaje ICRA de ${ICPA.dep} y promedio nacional por año`,
+      series: [{ t: ICPA.dep, c: '#1e8a4c', v: serie(ICPA.dep), fuerte: true }, { t: 'Promedio nacional', c: '#5d6879', v: serie('Nacional'), dash: '5 4' }] });
   });
 
   // Subíndices del departamento: año anterior y año elegido, para ver cuál mejoró más
@@ -1081,38 +1089,6 @@
       .attr('class', 'fuerte').text((f) => ICsg(f.b));
   });
 
-  // Indicadores del subíndice elegido
-  dash.draw('tabla_ind', (el) => {
-    const d = dash.data('indicadores'), cat = dash.data('catalogo'); if (IC_espera(el, d, cat)) return;
-    el.replaceChildren();
-    const defs = new Map(cat.data.map((r) => [r.indicador, r.definicion || r.tipo]));
-    const nac = new Map(d.data.filter((r) => +r.anio === ICPA.anio && r.ambito === 'Nacional' && r.subindice === ICPA.sub).map((r) => [r.indicador, +r.valor]));
-    const filas = d.data.filter((r) => +r.anio === ICPA.anio && r.ambito === ICPA.dep && r.subindice === ICPA.sub)
-      .map((r) => ({ ind: r.indicador, def: defs.get(r.indicador), v: +r.valor, n: nac.get(r.indicador) })).map((f) => ({ ...f, b: f.v - f.n })).sort((a, b) => a.b - b.b);
-    if (!filas.length) { el.textContent = 'Sin datos para esta selección.'; return; }
-    const lim = d3.max(filas, (f) => Math.abs(f.b)) || 1;
-    const t = document.createElement('table'); t.className = 'ic-t';
-    const hr = t.createTHead().insertRow(); IC_th(hr, 'Indicador', 'izq'); IC_th(hr, 'Descripción', 'izq'); IC_th(hr, 'Valor'); IC_th(hr, 'Nacional'); IC_th(hr, 'Brecha');
-    const tb = t.createTBody();
-    filas.forEach((f) => {
-      const tr = tb.insertRow(); if (f.ind === ICPA.ind) tr.className = 'sel';
-      IC_td(tr, f.ind, 'izq nom-ind'); IC_td(tr, f.def || '', 'desc'); IC_td(tr, ICf1(f.v)); IC_td(tr, ICf1(f.n));
-      const k = 0.2 + 0.8 * Math.min(1, Math.abs(f.b) / lim);
-      IC_td(tr, ICsg(f.b), null, d3.interpolateRgb('#ffffff', f.b < 0 ? '#e5603b' : '#1e8a4c')(k)).style.fontWeight = 700;
-      tr.addEventListener('click', () => { ICPA.ind = f.ind; IC_redibujar(); });
-    });
-    el.appendChild(t);
-  });
-
-  dash.draw('ind_select', (sel) => {
-    const d = dash.data('indicadores');
-    const inds = d.status === 'ok' ? [...new Set(d.data.filter((r) => r.subindice === ICPA.sub).map((r) => r.indicador))] : [];
-    if (!inds.includes(ICPA.ind)) ICPA.ind = inds[0] || '';
-    sel.replaceChildren(...inds.map((n) => new Option(n, n)));
-    sel.value = ICPA.ind;
-    sel.onchange = () => { ICPA.ind = sel.value; IC_redibujar(); };
-  });
-
   // Definición operacional breve de la variable elegida
   dash.draw('ind_defc', (el) => {
     const c = dash.data('catalogo'); if (IC_espera(el, c)) return;
@@ -1189,44 +1165,243 @@
     if (f.nota) el.appendChild(nuevo('div', 'calc', f.nota));
   });
 
-  // Departamento elegido frente al nacional, en el indicador elegido, 2024 y 2025
-  dash.draw('barras_ind', (el) => {
+  // Nombres entendibles de los indicadores (textos_fichas.NOMBRE, inyectado por app.py) y fichas en PDF
+  const IC_nom = (i) => (window.IC_NOMBRES || {})[i] || i;
+  const IC_fmtN = loc.format(',d');
+  const IC_ICOPDF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/><text x="12" y="17.2" text-anchor="middle" font-size="5.2" font-weight="700" fill="currentColor" stroke="none" font-family="Arial, sans-serif">PDF</text></svg>';
+  const IC_pdfInd = (sub, ind) => `docs/indicadores/ficha_${IC_slug(sub)}__${IC_slug(ind)}.pdf`;
+  const IC_iconoPdf = (k, titulo) => {
+    const a = document.createElement('a'); a.className = 'ic-pdf'; a.href = `app/static/${k}`; a.setAttribute('download', ''); a.title = titulo; a.innerHTML = IC_ICOPDF;
+    a.setAttribute('aria-label', titulo); a.addEventListener('click', (ev) => ev.stopPropagation()); return a;
+  };
+  const IC_indActual = (d) => {
+    const inds = [...new Set(d.data.filter((r) => r.subindice === ICPA.sub).map((r) => r.indicador))];
+    if (!inds.includes(ICPA.ind)) ICPA.ind = inds[0] || '';
+    return ICPA.ind;
+  };
+  const IC_ultimos = (d) => { const an = IC_anios(d); const b = an.includes(ICPA.anio) && an.indexOf(ICPA.anio) > 0 ? ICPA.anio : an[an.length - 1]; return [an[an.indexOf(b) - 1], b]; };
+
+  // Líneas en el tiempo (departamento frente al nacional, u otras series), con etiqueta en cada punto
+  window.IC_lineas = (el, { anios, series, aria, eje = false, hMin = 140 }) => {
+    const { W, H } = IC_dims(el, hMin), top = 26, bot = 22, ml = eje ? 34 : 26, mr = 26;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', aria);
+    const vs = series.flatMap((s) => anios.map((a) => s.v.get(a))).filter((v) => v != null);
+    if (!vs.length) { el.textContent = 'Sin datos.'; return; }
+    const rango = d3.max(vs) - d3.min(vs), pad = Math.max(2, rango * 0.25);
+    const y = d3.scaleLinear().domain([Math.max(0, d3.min(vs) - pad), Math.min(100, d3.max(vs) + pad)]).nice(4).range([H - bot - 8, top + 12]);
+    const x = d3.scalePoint().domain(anios).range([ml, W - mr]).padding(anios.length > 1 ? 0.12 : 0.5);
+    if (eje) y.ticks(4).forEach((t) => {
+      svg.append('line').attr('x1', ml).attr('x2', W - mr + 10).attr('y1', y(t)).attr('y2', y(t)).style('stroke', '#eceff2');
+      svg.append('text').attr('x', ml - 8).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10.5px').text(t);
+    });
+    svg.append('line').attr('x1', eje ? ml : 0).attr('x2', W).attr('y1', H - bot).attr('y2', H - bot).style('stroke', '#d5dbe3');
+    anios.forEach((a) => svg.append('text').attr('x', x(a)).attr('y', H - 5).attr('text-anchor', 'middle').text(a));
+    series.forEach((s, k) => {
+      const pts = anios.filter((a) => s.v.get(a) != null);
+      svg.append('path').datum(pts).attr('d', d3.line().x((a) => x(a)).y((a) => y(s.v.get(a)))).style('fill', 'none').style('stroke', s.c)
+        .style('stroke-width', s.fuerte ? 2.8 : 2).style('stroke-dasharray', s.dash || null);
+      pts.forEach((a) => {
+        const v = s.v.get(a), otros = series.filter((o, j) => j !== k).map((o) => o.v.get(a)).filter((o) => o != null);
+        const arriba = otros.length ? v >= d3.max(otros) : true;
+        svg.append('circle').attr('cx', x(a)).attr('cy', y(v)).attr('r', s.fuerte ? 5 : 4).style('fill', s.fuerte ? s.c : '#fff').style('stroke', s.fuerte ? '#fff' : s.c).style('stroke-width', s.fuerte ? 1.5 : 2);
+        svg.append('text').attr('class', s.fuerte ? 'fuerte' : null).attr('x', x(a)).attr('y', y(v) + (arriba ? -10 : 18)).attr('text-anchor', 'middle').style('font-size', s.fuerte ? '12.5px' : null).text(ICf1(v));
+      });
+    });
+    const ley = svg.append('g').attr('transform', `translate(${eje ? ml : 0},8)`);
+    let lx = 0;
+    series.forEach((s) => {
+      ley.append('line').attr('x1', lx).attr('x2', lx + 16).style('stroke', s.c).style('stroke-width', 2.5).style('stroke-dasharray', s.dash || null);
+      const t = ley.append('text').attr('x', lx + 21).attr('dy', '0.35em').text(s.t);
+      lx += 21 + t.node().getComputedTextLength() + 16;
+    });
+    const tip = IC_tip(el), paso = anios.length > 1 ? x(anios[1]) - x(anios[0]) : 80;
+    anios.forEach((a) => svg.append('rect').attr('x', x(a) - paso / 2).attr('y', top).attr('width', paso).attr('height', H - top - bot).style('fill', 'transparent')
+      .on('mousemove', (ev) => tip.show(ev, [[String(a), ''], ...series.filter((s) => s.v.get(a) != null).map((s) => [ICf1(s.v.get(a)), s.t])])).on('mouseleave', () => tip.hide()));
+  };
+
+  // Indicadores del subíndice elegido: nombre, ficha en PDF, valor, nacional y brecha
+  dash.draw('tabla_ind', (el) => {
     const d = dash.data('indicadores'); if (IC_espera(el, d)) return;
     el.replaceChildren();
-    const delInd = d.data.filter((r) => r.indicador === ICPA.ind && r.subindice === ICPA.sub);
-    const val = (amb, a) => { const r = delInd.find((x) => x.ambito === amb && +x.anio === a); return r ? +r.valor : null; };
-    const series = [{ k: ICPA.dep, c: '#1e8a4c' }, { k: 'Nacional', c: '#0d4a2f' }];
-    const grupos = [2024, 2025].map((a) => ({ a, v: series.map((s) => ({ ...s, y: val(s.k, a) })) }));
-    if (!grupos.some((g) => g.v.some((x) => x.y != null))) { el.textContent = 'Sin datos.'; return; }
-    const W = el.clientWidth || 360, H = el.clientHeight > 160 ? el.clientHeight - 4 : 280, mt = 30, mb = 46, ml = 30, mr = 8;
+    IC_indActual(d);
+    const nac = new Map(d.data.filter((r) => +r.anio === ICPA.anio && r.ambito === 'Nacional' && r.subindice === ICPA.sub).map((r) => [r.indicador, +r.valor]));
+    const filas = d.data.filter((r) => +r.anio === ICPA.anio && r.ambito === ICPA.dep && r.subindice === ICPA.sub)
+      .map((r) => ({ ind: r.indicador, v: +r.valor, n: nac.get(r.indicador) })).map((f) => ({ ...f, b: f.v - f.n })).sort((a, b) => a.b - b.b);
+    if (!filas.length) { el.textContent = 'Sin datos para esta selección.'; return; }
+    const lim = d3.max(filas, (f) => Math.abs(f.b)) || 1;
+    const t = document.createElement('table'); t.className = 'ic-t';
+    const hr = t.createTHead().insertRow(); IC_th(hr, 'Indicador', 'izq'); IC_th(hr, 'Ficha').style.textAlign = 'center'; IC_th(hr, `${ICPA.dep}`); IC_th(hr, 'Nacional'); IC_th(hr, 'Brecha');
+    const tb = t.createTBody();
+    filas.forEach((f) => {
+      const tr = tb.insertRow(); if (f.ind === ICPA.ind) tr.className = 'sel';
+      IC_td(tr, IC_nom(f.ind), 'izq nom-ind');
+      const c = tr.insertCell(); c.className = 'ficha'; c.appendChild(IC_iconoPdf(IC_pdfInd(ICPA.sub, f.ind), `Ficha técnica: ${IC_nom(f.ind)} (PDF)`));
+      IC_td(tr, ICf1(f.v)); IC_td(tr, ICf1(f.n));
+      const k = 0.2 + 0.8 * Math.min(1, Math.abs(f.b) / lim);
+      IC_td(tr, ICsg(f.b), null, d3.interpolateRgb('#ffffff', f.b < 0 ? '#e5603b' : '#1e8a4c')(k)).style.fontWeight = 700;
+      tr.addEventListener('click', () => { ICPA.ind = f.ind; IC_redibujar(); });
+    });
+    el.appendChild(t);
+  });
+
+  dash.draw('ind_select', (sel) => {
+    const d = dash.data('indicadores');
+    const inds = d.status === 'ok' ? [...new Set(d.data.filter((r) => r.subindice === ICPA.sub).map((r) => r.indicador))] : [];
+    if (!inds.includes(ICPA.ind)) ICPA.ind = inds[0] || '';
+    sel.replaceChildren(...inds.map((n) => new Option(IC_nom(n), n)));
+    sel.value = ICPA.ind;
+    sel.onchange = () => { ICPA.ind = sel.value; IC_redibujar(); };
+  });
+
+  // Ranking de los departamentos en el indicador elegido: columnas, la del departamento en verde
+  dash.draw('ind_rank_tit', (el) => { const d = dash.data('indicadores'); if (d.status !== 'ok') return; el.textContent = `Ranking departamental · ${IC_nom(IC_indActual(d))}, ${ICPA.anio}`; });
+  dash.draw('ind_rank', (el) => {
+    const d = dash.data('indicadores'); if (IC_espera(el, d)) return;
+    el.replaceChildren();
+    const ind = IC_indActual(d), base = d.data.filter((r) => +r.anio === ICPA.anio && r.indicador === ind && r.subindice === ICPA.sub);
+    const filas = base.filter((r) => r.ambito !== 'Nacional').map((r) => ({ dep: r.ambito, v: +r.valor })).sort((a, b) => b.v - a.v);
+    const rn = base.find((r) => r.ambito === 'Nacional'), nac = rn ? +rn.valor : null;
+    if (!filas.length) { el.textContent = 'Sin datos.'; return; }
+    const { W, H } = IC_dims(el, 220), top = 24, ml = 32, mr = 8;
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
-      .attr('aria-label', `${ICPA.ind}: ${ICPA.dep} frente al nacional, 2024 y 2025`);
-    const mx = Math.max(100, d3.max(grupos, (g) => d3.max(g.v, (x) => x.y ?? 0)));
-    const y = d3.scaleLinear().domain([0, mx]).range([H - mb, mt]);
-    const x0 = d3.scaleBand().domain(grupos.map((g) => g.a)).range([ml, W - mr]).paddingInner(0.28).paddingOuter(0.12);
-    const x1 = d3.scaleBand().domain(series.map((s) => s.k)).range([0, x0.bandwidth()]).padding(0.06);
-    [0, 25, 50, 75, 100].forEach((t) => {
-      svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(t)).attr('y2', y(t)).style('stroke', t ? '#e6e9ef' : '#9aa5b4').style('stroke-dasharray', t ? '3 3' : null);
-      svg.append('text').attr('x', ml - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text(t);
+      .attr('aria-label', `Ranking de los departamentos en ${IC_nom(ind)}, ${ICPA.anio}`);
+    const bot = Math.min(84, Math.round(IC_ancho(svg, filas.map((f) => f.dep)) * 0.72) + 14);
+    const x = d3.scaleBand().domain(filas.map((f) => f.dep)).range([ml, W - mr]).paddingInner(0.22).paddingOuter(0.1);
+    const y = d3.scaleLinear().domain([0, Math.max(d3.max(filas, (f) => f.v), nac || 0) * 1.08 || 1]).nice(4).range([H - bot, top]);
+    y.ticks(4).forEach((t) => {
+      svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(t)).attr('y2', y(t)).style('stroke', t ? '#eceff2' : '#9aa5b4');
+      svg.append('text').attr('x', ml - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10.5px').text(t);
     });
+    const tip = IC_tip(el), bw = x.bandwidth();
+    filas.forEach((f, i) => {
+      const sel = f.dep === ICPA.dep, x0 = x(f.dep), yt = y(f.v), r = Math.min(4, bw / 2, (H - bot - yt) / 2);
+      svg.append('path').attr('d', `M${x0},${H - bot}V${yt + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${H - bot}Z`).style('fill', sel ? '#1e8a4c' : '#b9c3cd').style('cursor', 'pointer')
+        .on('click', () => IC_elegirDep(f.dep)).on('mousemove', (ev) => tip.show(ev, [[f.dep, ''], [ICf1(f.v), IC_nom(ind)], [`${i + 1}° de ${filas.length}`, 'puesto']])).on('mouseleave', () => tip.hide());
+      if (sel || bw >= 26) svg.append('text').attr('class', sel ? 'fuerte' : null).attr('x', x0 + bw / 2).attr('y', yt - 4).attr('text-anchor', 'middle').style('font-size', sel ? '12px' : '9.5px').text(ICf1(f.v));
+      svg.append('text').attr('class', sel ? 'fuerte' : null).attr('transform', `translate(${x0 + bw / 2 + 3},${H - bot + 8}) rotate(-42)`).attr('text-anchor', 'end').attr('dy', '0.35em').style('font-size', '10.5px').text(f.dep);
+    });
+    if (nac != null) {
+      svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(nac)).attr('y2', y(nac)).style('stroke', '#0d4a2f').style('stroke-width', 1.5).style('stroke-dasharray', '5 4').style('pointer-events', 'none');
+      svg.append('text').attr('x', W - mr).attr('y', y(nac) - 6).attr('text-anchor', 'end').attr('class', 'fuerte').style('paint-order', 'stroke').style('stroke', '#fff').style('stroke-width', 3).text(`Nacional ${ICf1(nac)}`);
+    }
+  });
+
+  // Evolución del indicador: departamento y promedio nacional en cada año con datos
+  dash.draw('ind_evol_tit', (el) => { const d = dash.data('indicadores'); if (d.status !== 'ok') return; el.textContent = `${IC_nom(IC_indActual(d))}: ${ICPA.dep} y promedio nacional`; });
+  dash.draw('ind_evol', (el) => {
+    const d = dash.data('indicadores'); if (IC_espera(el, d)) return;
+    el.replaceChildren();
+    const ind = IC_indActual(d), anios = IC_anios(d), rs = d.data.filter((r) => r.indicador === ind && r.subindice === ICPA.sub);
+    const serie = (amb) => new Map(rs.filter((r) => r.ambito === amb).map((r) => [+r.anio, +r.valor]));
+    IC_lineas(el, { anios, eje: true, hMin: 260, aria: `${IC_nom(ind)}: ${ICPA.dep} y promedio nacional por año`,
+      series: [{ t: ICPA.dep, c: '#1e8a4c', v: serie(ICPA.dep), fuerte: true }, { t: 'Promedio nacional', c: '#5d6879', v: serie('Nacional'), dash: '5 4' }] });
+  });
+
+  // Ficha técnica del subíndice elegido, en PDF
+  dash.draw('sub_pdf', (el) => {
+    const k = `docs/subindices/ficha_${IC_slug(ICPA.sub)}.pdf`;
+    el.replaceChildren(IC_enlace(`app/static/${k}`, 'ic-btn sec', `${IC_ICOPDF.replace('aria-hidden', 'style="color:#b3261e" aria-hidden')}<span>Ficha técnica · ${ICPA.sub}</span>${IC_tam(k) ? `<small>${IC_tam(k)}</small>` : ''}`));
+  });
+
+  // Cambio de cada departamento en el subíndice elegido
+  dash.draw('cambio_sub_tit', (el) => { const d = dash.data('valores'); if (d.status !== 'ok') return; const [a, b] = IC_ultimos(d); el.textContent = `Cambio ${a}–${b} en ${ICPA.sub} (puntos)`; });
+  dash.draw('cambio_sub', (el) => {
+    const d = dash.data('valores'); if (IC_espera(el, d)) return;
+    el.replaceChildren();
+    const [a, b] = IC_ultimos(d), A = IC_rank(d.data, a, ICPA.sub), B = IC_rank(d.data, b, ICPA.sub);
+    const filas = [...B.entries()].filter(([dep]) => A.has(dep)).map(([dep, r]) => ({ dep, c: r.valor - A.get(dep).valor, pa: A.get(dep).pos, pb: r.pos })).sort((x1, x2) => x2.c - x1.c);
+    if (!filas.length) { el.textContent = 'Sin datos.'; return; }
+    const { W, H: Hd } = IC_dims(el, 520), top = 4, rh = Math.max(14, Math.min(26, (Hd - top) / filas.length)), H = top + rh * filas.length + 2;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', `Cambio ${a}–${b} de cada departamento en ${ICPA.sub}`);
+    const ml = IC_ancho(svg, filas.map((f) => f.dep)) + 12, lim = d3.max(filas, (f) => Math.abs(f.c)) * 1.12 || 1;
+    const x = d3.scaleLinear().domain([-lim, lim]).range([ml + 34, W - 34]);
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', H).style('stroke', '#9aa5b4');
     const tip = IC_tip(el);
-    grupos.forEach((g) => {
-      const gg = svg.append('g').attr('transform', `translate(${x0(g.a)},0)`);
-      g.v.filter((v) => v.y != null).forEach((v) => {
-        gg.append('rect').attr('x', x1(v.k)).attr('width', x1.bandwidth()).attr('y', y(v.y)).attr('height', Math.max(0, y(0) - y(v.y))).attr('rx', 2)
-          .style('fill', v.c)
-          .on('mousemove', (ev) => tip.show(ev, [[v.k, ''], [ICf1(v.y), `${g.a}`]])).on('mouseleave', () => tip.hide());
-        gg.append('text').attr('x', x1(v.k) + x1.bandwidth() / 2).attr('y', y(v.y) - 6).attr('text-anchor', 'middle').attr('class', 'fuerte').style('font-size', '13px').text(ICf1(v.y));
+    filas.forEach((f, i) => {
+      const y = top + i * rh, sel = f.dep === ICPA.dep, col = f.c >= 0.05 ? '#1e8a4c' : f.c <= -0.05 ? '#e5603b' : '#9aa5b4';
+      const g = svg.append('g').attr('transform', `translate(0,${y})`).style('cursor', 'pointer').on('click', () => IC_elegirDep(f.dep))
+        .on('mousemove', (ev) => tip.show(ev, [[f.dep, ''], [ICsg(f.c), `puntos en ${ICPA.sub}`], [`${f.pa}° → ${f.pb}°`, `puesto ${a} → ${b}`]])).on('mouseleave', () => tip.hide());
+      g.append('rect').attr('width', W).attr('height', rh).attr('rx', 4).style('fill', sel ? '#eceff2' : 'transparent');
+      g.append('text').attr('x', ml - 8).attr('y', rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('class', sel ? 'fuerte' : null).text(f.dep);
+      g.append('rect').attr('x', Math.min(x(0), x(f.c))).attr('y', rh * 0.2).attr('height', rh * 0.6).attr('width', Math.max(1, Math.abs(x(f.c) - x(0)))).attr('rx', 3).style('fill', col);
+      g.append('text').attr('x', f.c < 0 ? x(f.c) - 4 : x(f.c) + 4).attr('y', rh / 2).attr('dy', '0.35em').attr('text-anchor', f.c < 0 ? 'end' : 'start').attr('class', sel ? 'fuerte' : null).style('font-size', '11px').text(ICsg(f.c));
+    });
+  });
+
+  // Detalle del cambio del ICRA del departamento: aporte de cada subíndice e indicadores que más cambiaron
+  dash.draw('det_titulo', (el) => { const d = dash.data('valores'); if (d.status !== 'ok') return; const [a, b] = IC_ultimos(d); el.textContent = `¿Qué explica el cambio de ${ICPA.dep} entre ${a} y ${b}?`; });
+  dash.draw('det_resumen', (el) => {
+    const d = dash.data('valores'); if (IC_espera(el, d)) return;
+    el.replaceChildren();
+    const [a, b] = IC_ultimos(d), A = IC_rank(d.data, a, 'ICPA').get(ICPA.dep), B = IC_rank(d.data, b, 'ICPA').get(ICPA.dep);
+    if (!A || !B) { el.textContent = 'Elige un departamento.'; return; }
+    const prod = (an) => { const r = d.data.find((x) => +x.anio === an && x.ambito === ICPA.dep && x.dimension === 'ICPA'); return r && r.productores ? IC_fmtN(+r.productores) : '—'; };
+    [['ICRA', `${ICf1(A.valor)} → ${ICf1(B.valor)}`, `(${ICsg(B.valor - A.valor)})`], ['Puesto', `${A.pos}° → ${B.pos}°`, `de ${B.n}`], ['Productores encuestados', `${prod(a)} → ${prod(b)}`, '']]
+      .forEach(([et, v, extra]) => {
+        const dv = document.createElement('div'), e = document.createElement('div'), vv = document.createElement('div');
+        e.className = 'et'; e.textContent = et; vv.className = 'v'; vv.style.fontSize = '17px'; vv.textContent = v;
+        if (extra) { const s = document.createElement('small'); s.textContent = ' ' + extra; vv.appendChild(s); }
+        dv.append(e, vv); el.appendChild(dv);
       });
-      svg.append('text').attr('x', x0(g.a) + x0.bandwidth() / 2).attr('y', H - mb + 18).attr('text-anchor', 'middle').attr('class', 'fuerte').text(g.a);
+  });
+  dash.draw('det_aportes', (el) => {
+    const d = dash.data('valores'); if (IC_espera(el, d)) return;
+    el.replaceChildren();
+    const [a, b] = IC_ultimos(d);
+    const val = (an, s) => { const r = d.data.find((x) => +x.anio === an && x.dimension === s && x.ambito === ICPA.dep); return r ? +r.valor : null; };
+    const total = val(b, 'ICPA') - val(a, 'ICPA');
+    if (Number.isNaN(total) || val(a, 'ICPA') == null) { el.textContent = 'Elige un departamento.'; return; }
+    const filas = IC_SUBS.map((s, i) => ({ s: `${i + 1}. ${s}`, cs: val(b, s) - val(a, s) })).map((f) => ({ ...f, ap: f.cs / 7 }));
+    const res = total - d3.sum(filas, (f) => f.ap);
+    if (Math.abs(res) >= 0.05) filas.push({ s: 'Ajuste', ap: res, cs: null, ajuste: true });
+    filas.push({ s: 'Cambio del ICRA', ap: total, cs: null, total: true });
+    const { W, H: Hd } = IC_dims(el, 300), top = 22, rh = Math.max(18, Math.min(54, (Hd - top - 6) / filas.length)), H = top + rh * filas.length + 6;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', `Aporte de cada subíndice al cambio del ICRA de ${ICPA.dep}`);
+    const ml = IC_ancho(svg, filas.map((f) => f.s)) + 14, mr = 128, lim = d3.max(filas, (f) => Math.abs(f.ap)) * 1.1 || 1;
+    const x = d3.scaleLinear().domain([-lim, lim]).range([ml + 8, W - mr - 8]);
+    svg.append('text').attr('x', W - mr + 52).attr('y', 10).attr('text-anchor', 'end').style('font-size', '10.5px').text('Subíndice');
+    svg.append('text').attr('x', W - 4).attr('y', 10).attr('text-anchor', 'end').style('font-size', '10.5px').text('Aporte');
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', top - 4).attr('y2', H).style('stroke', '#9aa5b4');
+    const tip = IC_tip(el);
+    filas.forEach((f, i) => {
+      const y = top + i * rh, col = f.total ? '#0d4a2f' : f.ajuste ? '#9aa5b4' : f.ap >= 0 ? '#1e8a4c' : '#e5603b';
+      const g = svg.append('g').attr('transform', `translate(0,${y})`);
+      if (f.total) g.append('line').attr('x1', 0).attr('x2', W).attr('y1', 1).attr('y2', 1).style('stroke', '#d5dbe3');
+      g.append('rect').attr('width', W).attr('height', rh).style('fill', 'transparent')
+        .on('mousemove', (ev) => tip.show(ev, f.cs == null ? [[f.s, ''], [ICsg(f.ap), 'puntos del ICRA']] : [[f.s.replace(/^\d+\. /, ''), ''], [ICsg(f.cs), 'cambio del subíndice'], [ICsg(f.ap), 'aporte al ICRA (÷ 7)']]))
+        .on('mouseleave', () => tip.hide());
+      g.append('text').attr('x', ml - 10).attr('y', rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('class', f.total ? 'fuerte' : null).text(f.s);
+      g.append('rect').attr('x', Math.min(x(0), x(f.ap))).attr('y', rh * 0.2).attr('height', rh * 0.6).attr('width', Math.max(1, Math.abs(x(f.ap) - x(0)))).attr('rx', 3).style('fill', col).style('pointer-events', 'none');
+      if (f.cs != null) g.append('text').attr('x', W - mr + 52).attr('y', rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(ICsg(f.cs));
+      g.append('text').attr('x', W - 4).attr('y', rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('class', 'fuerte').text(ICsg(f.ap));
     });
-    const ley = svg.append('g').attr('transform', `translate(${ml},${H - 12})`);
-    series.forEach((s, i) => {
-      const g = ley.append('g').attr('transform', `translate(${i * 140},0)`);
-      g.append('circle').attr('cx', 5).attr('r', 5).style('fill', s.c);
-      g.append('text').attr('x', 14).attr('dy', '0.35em').text(s.k);
+  });
+  dash.draw('det_inds', (el) => {
+    const d = dash.data('indicadores'); if (IC_espera(el, d)) return;
+    el.replaceChildren();
+    const [a, b] = IC_ultimos(d), grupos = new Map();
+    d.data.filter((r) => r.ambito === ICPA.dep && (+r.anio === a || +r.anio === b)).forEach((r) => {
+      const g = grupos.get(r.indicador) || { ind: r.indicador, subs: [], va: null, vb: null };
+      if (!g.subs.includes(r.subindice)) g.subs.push(r.subindice);
+      if (+r.anio === a && g.va == null) g.va = +r.valor;
+      if (+r.anio === b && g.vb == null) g.vb = +r.valor;
+      grupos.set(r.indicador, g);
     });
-    const bd = grupos.map((g) => (g.v[0].y != null && g.v[1].y != null ? `${g.a}: ${ICsg(g.v[0].y - g.v[1].y)}` : null)).filter(Boolean);
-    if (bd.length) svg.append('text').attr('x', W - mr).attr('y', 12).attr('text-anchor', 'end').text(`Brecha con el nacional (puntos) · ${bd.join(' · ')}`);
+    const filas = [...grupos.values()].filter((g) => g.va != null && g.vb != null).map((g) => ({ ...g, c: g.vb - g.va })).sort((x1, x2) => Math.abs(x2.c) - Math.abs(x1.c));
+    if (!filas.length) { el.textContent = 'Elige un departamento.'; return; }
+    const lim = d3.max(filas, (f) => Math.abs(f.c)) || 1;
+    const t = document.createElement('table'); t.className = 'ic-t';
+    const hr = t.createTHead().insertRow(); IC_th(hr, 'Indicador', 'izq'); IC_th(hr, 'Subíndice', 'izq'); IC_th(hr, String(a)); IC_th(hr, String(b)); IC_th(hr, 'Cambio'); IC_th(hr, 'Ficha').style.textAlign = 'center';
+    const tb = t.createTBody();
+    filas.forEach((f) => {
+      const tr = tb.insertRow();
+      IC_td(tr, IC_nom(f.ind), 'izq nom-ind'); IC_td(tr, f.subs.join(' · '), 'izq envuelve').style.minWidth = '0';
+      IC_td(tr, ICf1(f.va)); IC_td(tr, ICf1(f.vb));
+      const k = 0.15 + 0.85 * Math.min(1, Math.abs(f.c) / lim);
+      IC_td(tr, ICsg(f.c), null, d3.interpolateRgb('#ffffff', f.c < 0 ? '#e5603b' : '#1e8a4c')(k)).style.fontWeight = 700;
+      const c = tr.insertCell(); c.className = 'ficha'; c.appendChild(IC_iconoPdf(IC_pdfInd(f.subs[0], f.ind), `Ficha técnica: ${IC_nom(f.ind)} (PDF)`));
+      tr.style.cursor = 'default';
+    });
+    el.appendChild(t);
   });
 </script>
