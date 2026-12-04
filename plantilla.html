@@ -912,15 +912,20 @@
       g.append('line').attr('x1', x.range()[0]).attr('x2', x.range()[1]).attr('y1', y).attr('y2', y).style('stroke', '#eceff2');
       g.append('line').attr('x1', x(f.a)).attr('x2', x(f.b)).attr('y1', y).attr('y2', y).style('stroke', col).style('stroke-width', 3).style('stroke-linecap', 'round');
       g.append('circle').attr('cx', x(f.a)).attr('cy', y).attr('r', 5).style('fill', '#fff').style('stroke', '#9aa5b4').style('stroke-width', 2);
-      g.append('circle').attr('cx', x(f.b)).attr('cy', y).attr('r', 6).style('fill', col).style('stroke', '#fff').style('stroke-width', 1.5);
+      g.append('circle').attr('cx', x(f.b)).attr('cy', y).attr('r', 6).style('fill', '#1a2233').style('stroke', '#fff').style('stroke-width', 1.5);
       g.append('text').attr('x', W - mr + 10).attr('y', y).attr('dy', '0.35em').attr('class', 'fuerte').text(ICf1(f.b));
       g.append('text').attr('x', W - 4).attr('y', y).attr('dy', '0.35em').attr('text-anchor', 'end').style('fill', col).style('font-weight', 700).text(ICsg(dif));
     });
-    const ley = svg.append('g').attr('transform', `translate(${ml},9)`);
+    const ley = svg.append('g').attr('transform', `translate(6,9)`);
     ley.append('circle').attr('cx', 5).attr('r', 5).style('fill', '#fff').style('stroke', '#9aa5b4').style('stroke-width', 2);
     ley.append('text').attr('x', 15).attr('dy', '0.35em').text('2024');
-    ley.append('circle').attr('cx', 62).attr('r', 6).style('fill', '#1e8a4c');
-    ley.append('text').attr('x', 72).attr('dy', '0.35em').text('2025');
+    ley.append('circle').attr('cx', 56).attr('r', 6).style('fill', '#1a2233');
+    ley.append('text').attr('x', 66).attr('dy', '0.35em').text('2025');
+    const tramos = W - mr - 6 > 212 ? [['Sube', '#1e8a4c', 106], ['Baja', '#e5603b', 160]] : [];
+    tramos.forEach(([t, c, x0]) => {
+      ley.append('line').attr('x1', x0).attr('x2', x0 + 16).style('stroke', c).style('stroke-width', 3).style('stroke-linecap', 'round');
+      ley.append('text').attr('x', x0 + 22).attr('dy', '0.35em').text(t);
+    });
     svg.append('text').attr('x', W - mr + 10).attr('y', 9).attr('dy', '0.35em').style('font-size', '10.5px').text('2025');
     svg.append('text').attr('x', W - 4).attr('y', 9).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10.5px').text('Cambio');
   });
