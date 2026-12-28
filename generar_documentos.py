@@ -6,6 +6,7 @@
   static/docs/subindices/ficha_<subíndice>.pdf      ficha técnica de cada subíndice, tomada del mismo Word
   static/docs/fichas_tecnicas_{indicadores,subindices}_ICRA.pdf
   static/docs/ICRA_metodo_RMarkdown.Rmd y .qmd      script de cálculo en R, copiado de calculo_ICRA_final
+  static/docs/ICRA_metodo.html                      el mismo script con sus resultados, para leerlo en la pestaña Método
   static/docs/ICRA_script_R.zip                     lo mismo, con los archivos que necesita para ejecutarse
   static/docs/Informe_ICRA_2023_2025.pdf            informe (y su vista previa .png), tomado del Word de ICRA_final
   static/docs/ICRA_resultados_2022_2025.xlsx        Excel de resultados, copiado de ICRA_final
@@ -15,6 +16,7 @@ Ejecutar con:  py generar_documentos.py            (todo; necesita Microsoft Wor
                py generar_documentos.py fichas     (solo las fichas departamentales)
                py generar_documentos.py tecnicas   (solo las fichas técnicas y el script)
                py generar_documentos.py informe    (solo el informe y el Excel de resultados)
+               py generar_documentos.py script     (solo el script en R)
 """
 import io
 import json
@@ -396,6 +398,19 @@ def fichas_tecnicas(docs):
                 junto.save(str(docs / f'fichas_tecnicas_{grupo}_ICRA.pdf'), garbage=4, deflate=True)
 
 
+def script_en_r(docs):
+    def publico(nombre):
+        texto = (CALCULO / nombre).read_bytes().decode('utf-8')
+        for interno, de_todos in PUBLICO.items():
+            texto = texto.replace(interno, de_todos)
+        return texto.encode('utf-8')
+    with zipfile.ZipFile(docs / 'ICRA_script_R.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+        for nombre in ('ICRA_metodo_RMarkdown.Rmd', 'ICRA_metodo.qmd', 'estilo.scss', 'variables_ena.csv', '1_preparar_bases.R'):
+            z.writestr(nombre, publico(nombre))
+    for nombre in ('ICRA_metodo_RMarkdown.Rmd', 'ICRA_metodo.qmd', 'ICRA_metodo.html'):
+        (docs / nombre).write_bytes(publico(nombre))
+
+
 def vista_previa(pdf, png_ruta, zoom=1.6):
     with fitz.open(str(pdf)) as d:
         d[0].get_pixmap(matrix=fitz.Matrix(zoom, zoom)).save(str(png_ruta))
@@ -419,15 +434,10 @@ def main():
         fichas_tecnicas(docs)
         for viejo in docs.glob('ICRA_calculo_replica.*'):
             viejo.unlink()
-        with zipfile.ZipFile(docs / 'ICRA_script_R.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-            for nombre in ('ICRA_metodo_RMarkdown.Rmd', 'ICRA_metodo.qmd', 'estilo.scss', 'variables_ena.csv', '1_preparar_bases.R'):
-                texto = (CALCULO / nombre).read_bytes().decode('utf-8')
-                for interno, publico in PUBLICO.items():
-                    texto = texto.replace(interno, publico)
-                if nombre.startswith('ICRA_metodo'):
-                    (docs / nombre).write_bytes(texto.encode('utf-8'))
-                z.writestr(nombre, texto.encode('utf-8'))
-        print(len(CAT), 'fichas de indicador,', len(SUBS), 'de subíndice y el script en R')
+        print(len(CAT), 'fichas de indicador,', len(SUBS), 'de subíndice')
+    if parte in ('todo', 'tecnicas', 'script'):
+        script_en_r(docs)
+        print('Script en R')
     if parte in ('todo', 'informe'):
         informe_y_resultados(docs)
         print('Informe y Excel de resultados')

@@ -93,9 +93,17 @@
   .ic-medio .et { font-size: 11.5px; font-weight: 600; color: var(--ink2); }
   .ic-medio .n { font-size: 26px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .ic-medio .s { font-size: 12.5px; color: var(--ink2); line-height: 1.35; }
-  /* Fichas y documentación */
+  /* Fichas y método */
   #fichas { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
-  #documentacion { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ic-met { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin: 0 0 12px; flex: none; }
+  .ic-met > div:first-child { flex: 1 1 300px; min-width: 0; }
+  .ic-met .ic-tit { margin: 0 0 2px; }
+  .ic-met .ic-texto { margin: 0; }
+  .ic-met .ic-botones { margin: 0; flex: 0 1 auto; min-width: 0; }
+  .ic-globales.oculto { visibility: hidden; }
+  .ic-metdoc { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .ic-metdoc iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .ic-metdoc p { padding: 16px; }
   .ic-previa { flex: 1 1 0; min-height: 0; display: flex; justify-content: center; align-items: flex-start; background: #eef1f4; border-radius: 12px; padding: 12px; overflow: hidden; }
   .ic-previa img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 2px 10px rgba(13,40,30,.18); background: #fff; }
   .ic-previa a { display: contents; }
@@ -119,12 +127,6 @@
   .ic-dep:hover { border-color: #b9c6bf; }
   .ic-dep.on { border-color: var(--navy); background: #eef3f0; }
   .ic-dep.on button { font-weight: 700; color: var(--navy); }
-  .ic-doc .ic-previa { margin-bottom: 12px; }
-  .ic-doc .meta { font-size: 11.5px; font-weight: 600; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 4px; flex: none; }
-  .ic-doc .ic-botones { margin: 0; }
-  .ic-etapas { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0 0 12px; padding: 12px 14px; background: #0f2b20; border-radius: 12px; list-style: none;
-    font: 12.5px/1.75 ui-monospace, SFMono-Regular, Consolas, monospace; color: #cfe6d8; }
-  .ic-etapas li::before { content: '# '; color: #6fb58a; }
   #icpa[data-vista-activa="b"] { grid-auto-flow: row; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
   #icpa[data-vista-activa="a"] .ic-cols { grid-template-columns: minmax(300px, 0.75fr) minmax(0, 1.25fr); }
   .ic-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; min-width: 0; min-height: 0; box-shadow: var(--sombra);
@@ -207,7 +209,7 @@
   .movil .ic-rail { flex-direction: row; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 10px; position: sticky; top: 0; z-index: 6; }
   .movil .ic-tab { flex-direction: row; padding: 8px 12px; font-size: 12px; }
   .movil .ic-tab svg { width: 18px; height: 18px; }
-  .movil .ic-sec, .movil #icpa, .movil #subindices, .movil #indicadores, .movil #fichas, .movil #documentacion { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .movil .ic-sec, .movil #icpa, .movil #subindices, .movil #indicadores, .movil #fichas, .movil #metodo { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .movil #tabla-subindices { grid-row: auto; }
   .movil #comparar { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .movil #comparar > .ic-card { grid-column: auto; grid-row: auto; }
@@ -225,7 +227,8 @@
   .movil #perfil-resumen .ic-ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .movil #perfil-resumen .ic-ficha > div + div { border-left: 0; padding-left: 0; }
   .movil .ic-previa { flex: none; height: 460px; }
-  .movil .ic-etapas { flex: none; }
+  .movil .ic-metdoc { height: 78vh; }
+  .movil .ic-globales.oculto { display: none; }
   .movil .ic-rail { flex-wrap: wrap; }
 </style>
 
@@ -249,7 +252,7 @@
     <button class="ic-tab" data-tab="indicadores" title="Indicadores por subíndice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span>Indicadores</span></button>
     <button class="ic-tab" data-tab="comparar" title="Comparar dos departamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"/><polyline points="15,4 19,8 15,12"/><path d="M20 16H5"/><polyline points="9,12 5,16 9,20"/></svg><span>Comparar</span></button>
     <button class="ic-tab" data-tab="fichas" title="Informe, resultados y fichas por departamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14,3 14,8 19,8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg><span>Descargas</span></button>
-    <button class="ic-tab" data-tab="documentacion" title="Documentación" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h12v-4"/><line x1="9" y1="8" x2="14" y2="8"/></svg><span>Documentación</span></button>
+    <button class="ic-tab" data-tab="metodo" title="Código en R con el que se calcula cada puntaje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h12v-4"/><line x1="9" y1="8" x2="14" y2="8"/></svg><span>Método</span></button>
   </nav>
 
   <main class="ic-cuerpo">
@@ -432,32 +435,21 @@
       </div>
     </section>
 
-    <section class="ic-sec" id="documentacion" hidden>
-      <div class="ic-card ic-doc">
-        <div class="ic-pill">Script de cálculo</div>
-        <p class="ic-texto">Cálculo del ICRA en R: el mismo documento en R Markdown y en Quarto.</p>
-        <ul class="ic-etapas"><li>1. Datos y herramientas</li><li>2. Valor de la producción y referencias de 2022</li><li>3 a 9. Indicadores de cada subíndice: de la pregunta de la ENA al puntaje</li><li>10. Índice y resultados por departamento</li><li>11. Comprobaciones</li></ul>
-        <div class="ic-botones">
-          <a class="ic-btn" href="app/static/docs/ICRA_metodo_RMarkdown.Rmd" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><polyline points="7,10 12,15 17,10"/><line x1="5" y1="20" x2="19" y2="20"/></svg>R Markdown <small data-arch="docs/ICRA_metodo_RMarkdown.Rmd">.Rmd</small></a>
-          <a class="ic-btn sec" href="app/static/docs/ICRA_metodo.qmd" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><polyline points="7,10 12,15 17,10"/><line x1="5" y1="20" x2="19" y2="20"/></svg>Quarto <small data-arch="docs/ICRA_metodo.qmd">.qmd</small></a>
-          <a class="ic-btn sec" href="app/static/docs/ICRA_script_R.zip" download>Todo lo necesario para ejecutarlo <small data-arch="docs/ICRA_script_R.zip">.zip</small></a>
+    <section class="ic-sec" id="metodo" hidden>
+      <div class="ic-card">
+        <div class="ic-met">
+          <div>
+            <div class="ic-tit">Cómo se calcula el ICRA</div>
+            <p class="ic-texto">Código en R, paso a paso: de la pregunta de la ENA al puntaje.</p>
+          </div>
+          <div class="ic-botones">
+            <a class="ic-btn" href="app/static/docs/ICRA_script_R.zip" download title="Código en Quarto y R Markdown, con los archivos que necesita. No incluye las bases de la ENA."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><polyline points="7,10 12,15 17,10"/><line x1="5" y1="20" x2="19" y2="20"/></svg>Código completo <small data-arch="docs/ICRA_script_R.zip">ZIP</small></a>
+            <a class="ic-btn sec" href="app/static/docs/ICRA_metodo.qmd" download>Quarto <small data-arch="docs/ICRA_metodo.qmd"></small></a>
+            <a class="ic-btn sec" href="app/static/docs/ICRA_metodo_RMarkdown.Rmd" download>R Markdown <small data-arch="docs/ICRA_metodo_RMarkdown.Rmd"></small></a>
+            <a class="ic-btn sec" href="app/static/docs/ICRA_metodo.html" download>HTML <small data-arch="docs/ICRA_metodo.html"></small></a>
+          </div>
         </div>
-      </div>
-      <div class="ic-card ic-doc">
-        <div class="ic-pill">Fichas técnicas por subíndice</div>
-        <p class="ic-texto">Medición de cada subíndice, indicadores que lo componen y valores nacionales.</p>
-        <div class="ic-previa"><a href="app/static/docs/fichas_tecnicas_subindices_ICRA.pdf" target="_blank" rel="noopener"><img src="app/static/docs/fichas_tecnicas_subindices_ICRA.png" alt="Primera ficha técnica de subíndice"></a></div>
-        <div class="ic-botones">
-          <a class="ic-btn" href="app/static/docs/fichas_tecnicas_subindices_ICRA.pdf" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><polyline points="7,10 12,15 17,10"/><line x1="5" y1="20" x2="19" y2="20"/></svg>Descargar PDF <small data-arch="docs/fichas_tecnicas_subindices_ICRA.pdf"></small></a>
-        </div>
-      </div>
-      <div class="ic-card ic-doc">
-        <div class="ic-pill">Fichas técnicas por indicador</div>
-        <p class="ic-texto">Definición, fórmula, universo, escala y valores nacionales de 2023 a 2025 de cada indicador.</p>
-        <div class="ic-previa"><a href="app/static/docs/fichas_tecnicas_indicadores_ICRA.pdf" target="_blank" rel="noopener"><img src="app/static/docs/fichas_tecnicas_indicadores_ICRA.png" alt="Primera ficha técnica de indicador"></a></div>
-        <div class="ic-botones">
-          <a class="ic-btn" href="app/static/docs/fichas_tecnicas_indicadores_ICRA.pdf" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><polyline points="7,10 12,15 17,10"/><line x1="5" y1="20" x2="19" y2="20"/></svg>Descargar PDF <small data-arch="docs/fichas_tecnicas_indicadores_ICRA.pdf"></small></a>
-        </div>
+        <div class="ic-metdoc ic-llena" data-draw="metodo_doc" data-source="valores"></div>
       </div>
     </section>
     <p class="ic-pie" id="notas">Fuente: Encuesta Nacional Agropecuaria (ENA).</p>
@@ -567,21 +559,21 @@
     if (i < txt.length) box.appendChild(document.createTextNode(txt.slice(i)));
     return box;
   };
-  window.IC_TODO = ['cambio_select', 'mensajes', 'evol_tit', 'evol_rank_tit', 'evol_pje_tit', 'posicion_tit', 'cmp_a', 'cmp_b', 'cmp_res_a', 'cmp_res_b', 'cmp_dif', 'cmp_nota', 'cmp_subs', 'cmp_evol', 'cmp_inds', 'kpi_nac', 'kpi_dep', 'kpi_lider', 'tabla_icpa', 'mapa', 'ficha', 'evol_rank', 'evol_pje', 'radar_evol', 'cambio_tit', 'cambio_chart', 'kpi_sig', 'dep_select', 'sub_chips', 'mapa_sub', 'ranking_sub', 'perfil_resumen', 'posicion_subs', 'evol_subs', 'informe_botones', 'ficha_titulo', 'ficha_previa', 'ficha_botones', 'ficha_lista', 'brecha_subs', 'tabla_ind', 'ind_rank_tit', 'ind_rank', 'ind_select', 'ind_evol_tit', 'ind_evol', 'sub_pdf', 'cambio_sub_tit', 'cambio_sub', 'det_titulo', 'det_resumen', 'det_aportes', 'det_inds'];
+  window.IC_TODO = ['cambio_select', 'mensajes', 'evol_tit', 'evol_rank_tit', 'evol_pje_tit', 'posicion_tit', 'cmp_a', 'cmp_b', 'cmp_res_a', 'cmp_res_b', 'cmp_dif', 'cmp_nota', 'cmp_subs', 'cmp_evol', 'cmp_inds', 'kpi_nac', 'kpi_dep', 'kpi_lider', 'tabla_icpa', 'mapa', 'ficha', 'evol_rank', 'evol_pje', 'radar_evol', 'cambio_tit', 'cambio_chart', 'kpi_sig', 'dep_select', 'sub_chips', 'mapa_sub', 'ranking_sub', 'perfil_resumen', 'posicion_subs', 'evol_subs', 'informe_botones', 'ficha_titulo', 'ficha_previa', 'ficha_botones', 'ficha_lista', 'brecha_subs', 'tabla_ind', 'ind_rank_tit', 'ind_rank', 'ind_select', 'ind_evol_tit', 'ind_evol', 'sub_pdf', 'cambio_sub_tit', 'cambio_sub', 'det_titulo', 'det_resumen', 'det_aportes', 'det_inds', 'metodo_doc'];
   window.IC_redibujar = () => { IC_estado(); window.IC_TODO.forEach((n) => dash.draw(n)); };
   window.IC_elegirDep = (dep) => { if (dep === 'Callao') return; window.ICPA.dep = dep; window.IC_redibujar(); };
 </script>
 
 <script>
   // Pestañas; en pantallas medianas cada pestaña se reparte en vistas para no apretar ni desplazar
-  ICPA.tab = 'icpa'; ICPA.vistas = { icpa: 'a', subindices: 'a', indicadores: 'a', comparar: 'a', fichas: 'a', documentacion: 'a' };
+  ICPA.tab = 'icpa'; ICPA.vistas = { icpa: 'a', subindices: 'a', indicadores: 'a', comparar: 'a', fichas: 'a', metodo: 'a' };
   const VISTAS = {
     icpa: { usa: () => true, op: [['a', 'Puntaje y mapa'], ['b', 'Evolución y cambio']] },
     subindices: { usa: () => true, siempre: true, op: [['a', 'Puntaje y mapa'], ['b', 'Perfil'], ['c', 'Detalle del cambio']] },
     indicadores: { usa: () => innerWidth < 1100, op: [['a', 'Tabla de indicadores'], ['b', 'Comparativo regional']] },
     comparar: { usa: () => false, op: [] },
     fichas: { usa: () => false, op: [] },
-    documentacion: { usa: () => false, op: [] },
+    metodo: { usa: () => false, op: [] },
   };
   const IC_modo = () => (innerWidth < 760 || innerHeight < 520 ? 'movil' : innerWidth < 1480 || innerHeight < 800 ? 'compacto' : 'amplio');
   const IC_vistas = () => {
@@ -604,6 +596,7 @@
     document.getElementById('mensajes').hidden = !general || !peru;
     document.getElementById('resumen').hidden = !general || peru;
     document.querySelector('.ic-globales .dep').hidden = ICPA.tab === 'comparar';
+    document.querySelector('.ic-globales').classList.toggle('oculto', ICPA.tab === 'metodo');     // el método no depende del año ni del departamento
   };
   const abrir = (id) => {
     ICPA.tab = id;
@@ -615,7 +608,7 @@
   };
   document.querySelectorAll('.ic-tab').forEach((b) => b.addEventListener('click', () => { abrir(b.dataset.tab); dash.setLink(b.dataset.tab); }));
   const h = (location.hash || '').slice(1);
-  abrir(['icpa', 'subindices', 'indicadores', 'comparar', 'fichas'].includes(h) ? h : 'icpa');
+  abrir(['icpa', 'subindices', 'indicadores', 'comparar', 'fichas', 'metodo'].includes(h) ? h : 'icpa');
   let IC_tRes;
   window.addEventListener('resize', () => { clearTimeout(IC_tRes); IC_tRes = setTimeout(() => { IC_vistas(); IC_redibujar(); }, 160); });
   document.querySelectorAll('.icpa-anio').forEach((s) => s.addEventListener('change', () => {
@@ -1251,6 +1244,21 @@
   });
   // Con el Perú elegido, la vista previa es la del informe; con un departamento, la de su ficha
   dash.draw('ficha_titulo', (el) => { el.textContent = ICPA.dep === IC_NAC ? 'Vista previa · Informe' : `Vista previa · Ficha de ${ICPA.dep}`; });
+  // Los enlaces del índice mueven solo el documento, no el tablero que lo contiene
+  const IC_ANCLAS = `<script>document.addEventListener('click', (ev) => {
+    const a = ev.target.closest('a[href^="#"]'), d = a && document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))); if (!d) return;
+    ev.preventDefault(); scrollTo(0, d.getBoundingClientRect().top + scrollY - 8);
+  }, true);<\/script>`;
+  dash.draw('metodo_doc', async (el) => {
+    if (el.dataset.listo) return;
+    el.dataset.listo = '1'; el.innerHTML = '<p class="ic-texto">Cargando el documento…</p>';
+    try {
+      const r = await fetch('app/static/docs/ICRA_metodo.html'); if (!r.ok) throw new Error(r.status);
+      const f = document.createElement('iframe'); f.title = 'Código en R del cálculo del ICRA';
+      f.src = URL.createObjectURL(new Blob([await r.arrayBuffer(), IC_ANCLAS], { type: 'text/html;charset=utf-8' }));
+      el.replaceChildren(f);
+    } catch (e) { delete el.dataset.listo; el.innerHTML = '<p class="ic-texto">No se pudo cargar el documento. Descárgalo con el botón HTML.</p>'; }
+  });
   dash.draw('ficha_previa', (el) => {
     const peru = ICPA.dep === IC_NAC, k = peru ? INFORME : `fichas/ficha_${IC_slug(ICPA.dep)}`;
     const a = document.createElement('a'); a.href = `app/static/${k}.pdf`; a.target = '_blank'; a.rel = 'noopener'; a.title = `Abrir ${peru ? 'el informe' : 'la ficha'} en otra pestaña`;
