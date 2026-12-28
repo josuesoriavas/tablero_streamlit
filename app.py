@@ -1,6 +1,7 @@
-"""Tablero del Índice de Competitividad Regional Agrario (ICRA), valores del script original.
+"""Tablero del Índice de Competitividad Regional Agrario (ICRA), con los resultados del cálculo final (calculo_ICRA_final).
 
-Muestra en Streamlit la misma página que la maqueta (plantilla.html), con los datos de datos/ incrustados.
+Muestra en Streamlit la misma página que la maqueta (plantilla.html), con los datos de datos/ incrustados
+(se actualizan con calculo_ICRA_final/4_actualizar_tablero.R).
 Las fichas y documentos descargables están en static/ (se crean con generar_documentos.py) y Streamlit los sirve
 en app/static/ (enableStaticServing en .streamlit/config.toml).
 Ejecutar con:  streamlit run app.py
@@ -13,11 +14,9 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-import textos_fichas as TF
-
 st.set_page_config(page_title="ICRA · Tablero", layout="wide", initial_sidebar_state="collapsed")
 BASE = Path(__file__).parent
-FUENTES = ["valores", "cambio", "indicadores", "mapa", "catalogo"]
+FUENTES = ["valores", "indicadores", "mapa", "catalogo"]
 
 # La página ocupa toda la ventana: sin barra de Streamlit ni márgenes.
 st.markdown("""<style>
@@ -48,7 +47,6 @@ def pagina(version):
     entorno = """
 window.__D = %s;
 window.IC_ARCH = %s;
-window.IC_NOMBRES = %s;
 window.__draws = {};
 window.dash = {
   colors: [],
@@ -59,7 +57,7 @@ window.dash = {
   },
   calc: () => {}, setLink: () => {}, onData: () => {},
 };
-""" % (json.dumps(datos, ensure_ascii=False), json.dumps(archivos), json.dumps(TF.NOMBRE, ensure_ascii=False))
+""" % (json.dumps(datos, ensure_ascii=False), json.dumps(archivos))
     final = """
 const __todo = () => Object.keys(window.__draws).forEach((n) => dash.draw(n));
 __todo();
@@ -74,6 +72,6 @@ let __t; window.addEventListener('resize', () => { clearTimeout(__t); __t = setT
 
 
 # La versión (fecha de los archivos) renueva la página guardada cuando cambian la plantilla, los datos o el logo.
-version = max(p.stat().st_mtime for p in [BASE / "plantilla.html", BASE / "textos_fichas.py", BASE / "assets" / "logo_midagri.png", *(BASE / "datos").glob("*.json"),
+version = max(p.stat().st_mtime for p in [BASE / "plantilla.html", BASE / "assets" / "logo_midagri.png", *(BASE / "datos").glob("*.json"),
                                            *(BASE / "static").rglob("*")])
 components.html(pagina(version), height=900, scrolling=True)

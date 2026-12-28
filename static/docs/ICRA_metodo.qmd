@@ -1,0 +1,1980 @@
+---
+title: "Índice de Competitividad Regional Agrario"
+subtitle: "Cálculo final · Cómo se obtiene cada indicador y cada subíndice · ENA 2022–2025"
+date: 2026-12-24
+lang: es
+format:
+  html:
+    theme: [cosmo, estilo.scss]
+    toc: true
+    toc-location: left
+    toc-depth: 3
+    toc-expand: 1
+    toc-title: "Contenido"
+    number-sections: false
+    code-copy: true
+    code-overflow: wrap
+    embed-resources: true
+    format-links: false
+    grid:
+      sidebar-width: 280px
+      body-width: 920px
+      margin-width: 60px
+    fig-align: left
+  gfm:
+    toc: true
+    toc-depth: 3
+execute:
+  warning: false
+  message: false
+---
+
+Este documento muestra, paso a paso, cómo se obtiene cada puntaje. El código que se ve es el que calcula los resultados; no es una copia.
+
+| Subíndice | Indicadores | Qué responde |
+|:----------|:-----------:|:-------------|
+| [Productividad](#productividad) | 5 | ¿Cuánto produce con la tierra, el trabajo y los animales que tiene? |
+| [Mercado](#mercado) | 6 | ¿Vende lo que produce y a qué mercados llega? |
+| [Tecnología](#tecnologia) | 5 | ¿Usa maquinaria, riego, semilla y asistencia? |
+| [Sostenibilidad](#sostenibilidad) | 5 | ¿Cuida el suelo, el agua y los pastos? |
+| [Financiamiento](#financiamiento) | 4 | ¿Accede a crédito y ahorro y tiene título? |
+| [Resiliencia](#resiliencia) | 4 | ¿Está preparado para una mala campaña? |
+| [Calidad](#calidad) | 4 | ¿Produce y guarda alimentos seguros? |
+
+Cada indicador se presenta siempre en el mismo orden:
+
+1. **Ficha:** qué mide, fórmula, a quién se aplica y su escala.
+2. **Paso 1, de la ENA al nombre:** qué pregunta de la encuesta se usa y qué nombre recibe en el código.
+3. **Paso 2, cálculo:** la fórmula, escrita con esos nombres.
+4. **Resultado:** el promedio nacional y los departamentos con mayor y menor puntaje.
+
+Del productor al índice hay cuatro reglas:
+
+- Cada **productor** recibe de 0 a 100 puntos en cada indicador que le aplica. Si no le aplica, queda vacío, nunca en cero.
+- El **subíndice** del productor es el promedio de sus indicadores con dato. En Financiamiento, los dos indicadores de cuenta de ahorro cuentan como uno.
+- El valor del **departamento** es el promedio de sus productores, ponderado con el factor de expansión.
+- El **[índice](#indice)** del departamento es el promedio simple de sus siete subíndices: todos pesan lo mismo.
+
+## Ajustes que incorpora este cálculo final {#ajustes}
+
+Sigue las fichas técnicas finales (Fichas_tecnicas_ICRA_final.docx), que parten de las fichas v3 y toman estos ajustes de la revisión técnica:
+
+| Indicador | Antes | Ahora |
+|:----------|:------|:------|
+| SOS-01 Suelo, SOS-02 Agua, SOS-04 Pastos y CAL-03 Sanidad animal | Con una práctica ya tenía 100 | 1 práctica = 33 · 2 = 67 · 3 o más = 100 |
+| TEC-01 Maquinaria o equipo | Maquinaria o equipo = 100 | Maquinaria = 100 · solo equipo = 50 |
+| TEC-03 Semilla | Solo la certificada | También la comprada a semilleros o viveros |
+| TEC-05 Asistencia técnica | De los últimos 3 años | Del año de la encuesta o del anterior |
+| MER-05 Asociados | Pertenece a una organización | También quien le vendió a una asociación o cooperativa |
+| CAL-02 Envases de plaguicidas | Buenas y malas prácticas a la vez = 0 | Buenas y malas prácticas a la vez = 50 |
+| RES-03 Animales muertos | Muerte sin causa marcada = no prevenible | Muerte sin causa marcada: esa especie no se cuenta |
+| SOS-01 Suelo, SOS-02 Agua y SOS-05 Residuos | Quien no cultivó ni crió en el año recibía 0 | Queda vacío: no le aplica, como dicen las fichas |
+| Subíndice de Financiamiento | FIN-02 y FIN-04 contaban por separado | Las dos preguntas de ahorro cuentan como un solo componente |
+
+Dos ajustes de esa revisión no se tomaron. En **MER-03** (tipos de comprador), porque deja a los departamentos con puntajes muy parecidos. En **CAL-04** (almacenamiento), porque daría 100 a quien guarda una parte a la intemperie. Todo lo demás es igual a las fichas v3.
+
+# 1. Datos y herramientas {#datos}
+
+## De dónde salen los datos
+
+Encuesta Nacional Agropecuaria (ENA) del INEI, 2022 a 2025: productores persona natural de los 24 departamentos (sin Callao). El archivo `1_preparar_bases.R` junta los módulos de cada año y conserva los **códigos originales** de la encuesta. Aquí empieza el cálculo.
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(knitr)
+
+ANIOS <- 2022:2025
+leer  <- function(tabla) bind_rows(lapply(ANIOS, \(a) arrow::read_parquet(sprintf("datos/%d_%s.parquet", a, tabla))))
+
+prod       <- leer("productores")            # una fila por productor
+hogar      <- leer("hogar")                  # una fila por miembro del hogar
+cultivos   <- leer("cultivos")               # una fila por parcela y cultivo cosechado
+semillas   <- leer("semillas")               # una fila por cultivo: de dónde vino su semilla
+perdidos   <- leer("cultivos_perdidos")      # cultivos que se perdieron por completo
+pecuarios  <- leer("productos_pecuarios")    # leche, huevos, lana, fibra, miel
+animales   <- leer("animales")               # una fila por especie
+parcelas   <- leer("parcelas")
+usos       <- leer("usos_tierra")            # una fila por lote
+maquinaria <- leer("maquinaria")
+deriv_agr  <- leer("derivados_agricolas")
+deriv_pec  <- leer("derivados_pecuarios")
+```
+
+En todas las tablas, `id` identifica al productor y `anio` es el año de la encuesta. Estos son los dos datos que se usan en todo el documento:
+
+```{r}
+prod <- prod |> rename(
+  departamento = CCDD,                       # código del departamento
+  peso         = FACTOR_PRODUCTOR)           # factor de expansión: a cuántos productores representa
+
+poner_peso <- function(tabla) mutate(tabla, peso = prod$peso[match(id, prod$id)])
+cultivos  <- poner_peso(cultivos)
+pecuarios <- poner_peso(pecuarios)
+animales  <- poner_peso(animales)
+```
+
+```{r}
+#| code-fold: true
+#| code-summary: "Ver el código de los cuadros y gráficos"
+DPTO <- c("0" = "Perú", "1" = "Amazonas", "2" = "Áncash", "3" = "Apurímac", "4" = "Arequipa", "5" = "Ayacucho", "6" = "Cajamarca", "8" = "Cusco", "9" = "Huancavelica",
+          "10" = "Huánuco", "11" = "Ica", "12" = "Junín", "13" = "La Libertad", "14" = "Lambayeque", "15" = "Lima", "16" = "Loreto", "17" = "Madre de Dios", "18" = "Moquegua",
+          "19" = "Pasco", "20" = "Piura", "21" = "Puno", "22" = "San Martín", "23" = "Tacna", "24" = "Tumbes", "25" = "Ucayali")
+DICCIONARIO <- read.csv("variables_ena.csv", sep = ";", encoding = "UTF-8")
+RES <- list()                                # guarda el resultado departamental de cada indicador
+
+con_coma <- function(x, dec = 1) trimws(format(round(x, dec), nsmall = dec, decimal.mark = ",", big.mark = " "))
+cuadro <- function(d, titulos = names(d), dec = 1) {
+  d <- mutate(d, across(where(is.numeric), \(x) if_else(is.na(x), "–", vapply(x, con_coma, "", dec = dec))))
+  kable(d, row.names = FALSE, col.names = titulos, align = c("l", rep("r", ncol(d) - 1)))
+}
+
+# Cuadro "de la ENA al nombre" de un indicador
+variables <- function(codigo) {
+  cod <- function(x) gsub("([^, ]+)", "`\\1`", x)
+  DICCIONARIO |> filter(seccion == codigo) |>
+    transmute(cod(gsub(" a ", ", …, ", variable)), pregunta, cod(gsub(" a ", ", …, ", nombre))) |>
+    kable(col.names = c("Variable de la ENA", "Qué pregunta", "Nombre en el código"), align = "lll")
+}
+
+# Promedio nacional y los tres departamentos con mayor y menor puntaje en 2025 (con 30 productores o más)
+resumen <- function(codigo, puntaje = puntos[[codigo]]) {
+  RES[[codigo]] <<- por_departamento(puntaje)
+  destacados(codigo)
+}
+destacados <- function(codigo) {
+  r <- RES[[codigo]]
+  t <- r |> select(anio, departamento, promedio) |> tidyr::pivot_wider(names_from = anio, values_from = promedio)
+  con_casos <- r$departamento[r$anio == 2025 & r$casos >= 30]
+  orden <- t |> filter(departamento != 0, departamento %in% con_casos) |> arrange(desc(`2025`))
+  bind_rows(filter(t, departamento == 0) |> mutate(marca = ""), head(orden, 3) |> mutate(marca = "▲ "), tail(orden, 3) |> mutate(marca = "▼ ")) |>
+    transmute(`Puntaje promedio` = if_else(departamento == 0, "**Perú**", paste0(marca, DPTO[as.character(departamento)])), `2022`, `2023`, `2024`, `2025`) |>
+    cuadro()
+}
+
+# Puntaje del subíndice por departamento en 2025, con su margen de error al 95 %
+grafico <- function(codigo, titulo = codigo) {
+  r <- RES[[codigo]] |> filter(anio == 2025)
+  peru <- r$promedio[r$departamento == 0]
+  d <- r |> filter(departamento != 0) |> arrange(promedio) |> mutate(nombre = factor(DPTO[as.character(departamento)], DPTO[as.character(departamento)]))
+  ggplot(d, aes(promedio, nombre)) +
+    geom_vline(xintercept = peru, colour = "#8a8a8a", linetype = "dashed", linewidth = 0.4) +
+    geom_linerange(aes(xmin = promedio - margen, xmax = promedio + margen), colour = "#b5b5b5", linewidth = 0.9) +
+    geom_point(size = 2.6, colour = "white") + geom_point(size = 2, colour = "#1a1a1a") +
+    geom_text(data = d[c(1, nrow(d)), ], aes(x = promedio + margen, label = con_coma(promedio)), hjust = -0.35, size = 3, colour = "#1a1a1a") +
+    annotate("text", x = peru, y = 0.45, label = paste("Perú", con_coma(peru)), hjust = -0.1, vjust = 0, size = 3, colour = "#5a5a5a") +
+    scale_x_continuous(expand = expansion(mult = c(0.03, 0.09))) + scale_y_discrete(expand = expansion(add = c(0.9, 0.5))) +
+    labs(title = paste0(titulo, ", 2025"), x = "Puntos (0 a 100)", y = NULL) +
+    theme_minimal(base_size = 10) +
+    theme(panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(), panel.grid.major.x = element_line(colour = "#ececec"),
+          plot.title = element_text(face = "bold", size = 11), axis.title.x = element_text(colour = "#5a5a5a", size = 9), axis.text = element_text(colour = "#3a3a3a"))
+}
+```
+
+```{r}
+#| echo: false
+prod |> group_by(anio) |> summarise(n = n(), N = sum(peso), d = n_distinct(departamento)) |> mutate(anio = as.character(anio)) |>
+  cuadro(c("Año", "Productores en la muestra", "Productores que representan", "Departamentos"), dec = 0)
+```
+
+::: {.callout-important}
+## 2022 no se compara con los años siguientes
+El INEI cambió la forma de elegir la muestra en 2023: hasta 2022 usó el Censo Agropecuario 2012 y desde 2023 el mapa de superficie agrícola del MIDAGRI. Los departamentos se comparan dentro de cualquier año. La evolución de un departamento se lee solo entre 2023 y 2025.
+:::
+
+## Todas las variables y su nombre
+
+En R, `rename(ha_cosechada = P217_SUP_HA)` se lee así: la variable `P217_SUP_HA` de la ENA pasa a llamarse `ha_cosechada`. Desde ese punto, el código usa solo el nombre nuevo.
+
+El documento usa los códigos que las preguntas tienen desde 2023. Estas son las únicas que cambian de código según el año:
+
+| Qué contiene | 2022 | 2023 | 2024 y 2025 |
+|:-------------|:-----|:-----|:------------|
+| Factor de expansión | `FACTOR` | `FACTOR_PRODUCTOR` | `FACTOR_PRODUCTOR` |
+| Grupo de productores vecinos de la muestra | `CONGLOMERADO` | `NSEGM` | `NSEGM` |
+| Superficie total que conduce | `P104_SUP_1`, `P104_SUP_2` | `P104_ENT`, `P104_DEC` | `P104_ENT`, `P104_DEC` |
+| Es propietario de la parcela | `P110_1` | `P111_1` | `P111_1` |
+| Título de la parcela | `P111` | `P112` | `P112` |
+| Cultivo o uso del lote y su tipo | `P1205_COD`, `P1205_TIPO` | `P115_COD`, `P115_TIPO` | `P115_COD`, `P115_TIPO` |
+| Tierra sin cultivo, en descanso y pastos | `P1208` a `P1212` | `P115_COD` 9001 a 9005 | `P115_COD` 9001 a 9005 |
+| Superficie del lote | `P1206_SUP_1`, `P1206_SUP_2` | `P117_SUP_HA` | `P117_SUP_HA` |
+| Lote bajo riego y sistema de riego | `P1206A`, `P1206AC` | `P119`, `P121` | `P119`, `P121` |
+| Usó maquinaria o equipo, y cuál | `P1227`, `P1228` | `P1206`, `P1207` | `P1206`, `P1207` |
+| Realizó actividad agrícola o pecuaria | `P102_1`, `P102_2` | `P142_1`, `P142_2` | `P142_1`, `P142_2` |
+| Producción perdida antes y durante la cosecha | `P220_10` («Otro») | `P220_10` («Otro») | `P220_11`, `P220_12` |
+
+Y este es el camino completo, de la pregunta de la ENA al nombre en el código y al indicador donde se usa:
+
+::: {.callout-note collapse="true"}
+## Ver todas las variables
+```{r}
+#| echo: false
+cod <- function(x) gsub("([^, ]+)", "`\\1`", gsub(" a ", ", …, ", x))
+DICCIONARIO |> filter(tabla != "*") |>
+  transmute(cod(variable), pregunta, cod(nombre), recode(seccion, general = "Todos", cultivo = "Valor de la producción", pecuario = "Valor de la producción", animal = "Valor de la producción")) |>
+  kable(col.names = c("Variable de la ENA", "Qué pregunta", "Nombre en el código", "Dónde se nombra"), align = "llll")
+```
+:::
+
+## Funciones que se repiten
+
+Casi todos los indicadores usan una de estas piezas.
+
+```{r}
+# La ENA guarda aparte el entero y los decimales: 12 y "5" es 12,5; 12 y "05" es 12,05
+decimal <- function(entero, decimales) coalesce(entero, 0) + coalesce(as.numeric(decimales) / 10^nchar(decimales), 0)
+
+# ¿Respondió Sí? En la ENA, Sí = 1
+si <- function(respuesta) respuesta %in% 1
+
+# ¿Respondió Sí en al menos una de las preguntas cuyo nombre empieza así?  alguna("suelo_")
+alguna <- function(inicio) rowSums(select(prod, starts_with(inicio)) == 1, na.rm = TRUE) > 0
+
+# Puntaje según cuántas prácticas hace: 1 = 33, 2 = 67, 3 o más = 100.  por_practicas("suelo_", con_cultivos)
+por_practicas <- function(inicio, aplica) {
+  cuantas <- rowSums(select(prod, starts_with(inicio)) == 1, na.rm = TRUE)
+  if_else(aplica, case_when(cuantas >= 3 ~ 100, cuantas == 2 ~ 67, cuantas == 1 ~ 33, .default = 0), NA)
+}
+
+# 100 si cumple, 0 si no cumple y vacío si la pregunta no le aplica
+si_no <- function(cumple, aplica) if_else(aplica, if_else(cumple, 100, 0), NA)
+
+# Suma por productor. Si no tiene ningún dato, queda vacío
+suma <- function(valores, id) {
+  hay <- !is.na(valores)
+  total <- rowsum(valores[hay], id[hay])
+  total[match(prod$id, as.integer(rownames(total))), 1]
+}
+
+# Percentil ponderado con el factor de expansión (q = 0,5 es la mediana)
+percentil <- function(x, peso, q) {
+  if (length(x) == 1) return(x)
+  orden <- order(x); x <- x[orden]; peso <- peso[orden]
+  approx((cumsum(peso) - peso / 2) / sum(peso), x, q, rule = 2, ties = "ordered")$y
+}
+
+# Subíndice: promedio de los indicadores con dato, si tiene al menos el mínimo
+promedio <- function(codigos, minimo) {
+  d <- as.data.frame(puntos[codigos])
+  if_else(rowSums(!is.na(d)) >= minimo, rowMeans(d, na.rm = TRUE), NA)
+}
+
+puntos    <- list()                          # aquí se guarda cada indicador, de 0 a 100
+valor     <- list()                          # el mismo indicador en su unidad (S/, %…)
+subindice <- list()
+```
+
+Y esta es la que pasa de productores a departamentos. El margen de error al 95 % toma en cuenta que la ENA elige grupos de productores vecinos (`upm`: conglomerado en 2022, segmento desde 2023).
+
+```{r}
+por_departamento <- function(x) {
+  d <- prod |> transmute(anio, departamento, upm, peso, x = x) |> filter(!is.na(x))
+  d <- bind_rows(d, mutate(d, departamento = 0)) |>                                        # departamento 0 = total nacional
+    mutate(.by = c(anio, departamento), promedio = sum(peso * x) / sum(peso), total = sum(peso), casos = n())
+  # Cuánto se aparta cada grupo de vecinos del promedio: de ahí sale el margen de error
+  desvio <- rowsum(d$peso * (d$x - d$promedio), paste(d$anio, d$departamento, d$upm), reorder = FALSE)[, 1]
+  distinct(d, anio, departamento, upm, .keep_all = TRUE) |>
+    mutate(desvio = desvio) |>
+    summarise(.by = c(anio, departamento, promedio, total, casos), margen = 1.96 * sqrt(n() * var(desvio)) / first(total)) |>
+    select(anio, departamento, promedio, margen, casos)
+}
+```
+
+Cada cuadro de resultados muestra el promedio nacional y los tres departamentos con mayor (▲) y menor (▼) puntaje en 2025, entre los que tienen al menos 30 productores en la muestra. Los 24 departamentos están en `ICRA_resultados_finales_2022_2025.xlsx`.
+
+# 2. Valor de la producción y referencias de 2022 {#referencias}
+
+Esta sección prepara lo que usan varios indicadores: cuánto produjo cada productor, cuánto vale y con qué se compara. Los precios, los rendimientos de referencia y los límites de la escala se fijan en 2022 y no cambian, para medir todos los años con la misma regla.
+
+## Cultivos {#cultivos}
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("cultivo")
+```
+
+```{r}
+cultivos <- cultivos |>
+  rename(
+  cultivo        = P204_COD,
+  nombre_cultivo = P204_NOM,
+  tipo_cultivo   = P204_TIPO,
+  ha_cosechada   = P217_SUP_HA,
+  kg_por_unidad  = P219_EQUIV_KG,
+  precio_venta   = P220_1_PRE_KG,
+  precio_consumo = P220_2_PRE_KG) |>
+  mutate(cantidad_total   = decimal(P219_CANT_1, P219_CANT_2),
+         cantidad_vendida = decimal(P220_1_CANT_1, P220_1_CANT_2),
+         cantidad_perdida = if_else(anio <= 2023, decimal(P220_10_ENT, P220_10_DEC),       # hasta 2023 se anotaba en «Otro»
+                                    decimal(P220_11_ENT, P220_11_DEC) + decimal(P220_12_ENT, P220_12_DEC)))
+```
+
+**Paso 2 · Cálculo.** La producción se lleva a kilogramos y se le quita lo perdido. Luego se junta cada cultivo del productor, aunque esté en varias parcelas.
+
+```{r}
+cultivos <- cultivos |> mutate(
+  parte_perdida = if_else(cantidad_total > 0, pmin(cantidad_perdida / cantidad_total, 1), 0),
+  kg            = cantidad_total * kg_por_unidad * (1 - parte_perdida),
+  kg_vendido    = cantidad_vendida * kg_por_unidad,
+  precio        = case_when(precio_venta > 0 ~ precio_venta, precio_consumo > 0 ~ precio_consumo))   # si no vendió, el de su consumo
+
+cultivo <- cultivos |>
+  filter(!is.na(cultivo)) |>
+  summarise(.by = c(anio, id, peso, cultivo), ha = sum(ha_cosechada, na.rm = TRUE), con_kg = any(!is.na(kg)), kg = sum(kg, na.rm = TRUE)) |>
+  mutate(kg = if_else(con_kg, kg, NA), rendimiento = if_else(ha > 0, kg / ha, NA))
+```
+
+## Productos pecuarios
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("pecuario")
+```
+
+```{r}
+pecuarios <- pecuarios |>
+  rename(
+  producto               = P411B,
+  kg_por_unidad          = P412B_EQUI_KG,
+  animales_en_produccion = P417B,
+  precio_venta           = P413B_PRE_KG,
+  precio_consumo         = P414B_PRE_KG) |>
+  mutate(cantidad_producida = decimal(P412B_CANT_1, P412B_CANT_2),
+         cantidad_vendida   = decimal(P413B_CANT_1, P413B_CANT_2))
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+pecuarios <- pecuarios |> mutate(
+  kg          = cantidad_producida * kg_por_unidad,
+  kg_vendido  = cantidad_vendida * kg_por_unidad,
+  precio      = case_when(precio_venta > 0 ~ precio_venta, precio_consumo > 0 ~ precio_consumo),
+  rendimiento = if_else(animales_en_produccion > 0, kg / animales_en_produccion, NA))
+```
+
+## Animales
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("animal")
+```
+
+```{r}
+animales <- animales |> rename(
+  especie               = P401A,
+  vendidos_beneficiados = P403A_4_1_ENT,
+  vendidos_en_pie       = P403A_4_2_ENT,
+  soles_en_pie          = P403A_4_2_VAL,
+  consumidos            = P403A_5_ENT)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+animales <- animales |> mutate(
+  vendidos   = coalesce(vendidos_beneficiados, 0) + coalesce(vendidos_en_pie, 0),
+  consumidos = coalesce(consumidos, 0),
+  precio     = if_else(vendidos_en_pie > 0, soles_en_pie / vendidos_en_pie, NA))           # soles por cabeza
+```
+
+## Precio fijo y rendimiento mediano de 2022
+
+El **precio fijo** es la mediana nacional de 2022: por kilogramo en cultivos y productos pecuarios, y por cabeza en animales. El **rendimiento mediano** es lo que obtiene el productor del medio a nivel nacional: kilogramos por hectárea o por animal. Solo se usa si hay al menos 30 productores.
+
+```{r}
+# Mediana nacional ponderada de 2022 y número de productores que la sustentan
+mediana_2022 <- function(tabla, codigo, columna) {
+  tabla |> filter(anio == 2022, .data[[columna]] > 0) |>
+    group_by(codigo = .data[[codigo]]) |>
+    summarise(mediana = percentil(.data[[columna]], peso, 0.5), productores = n_distinct(id))
+}
+buscar <- function(codigos, referencia) referencia$mediana[match(codigos, referencia$codigo)]
+
+precio_cultivo <- cultivos |> filter(anio == 2022, precio > 0) |>
+  summarise(.by = c(anio, id, peso, cultivo), precio = median(precio)) |>                  # un precio por productor y cultivo
+  mediana_2022("cultivo", "precio")
+rend_cultivo    <- mediana_2022(cultivo,   "cultivo",  "rendimiento")
+precio_pecuario <- mediana_2022(pecuarios, "producto", "precio")
+rend_pecuario   <- mediana_2022(pecuarios, "producto", "rendimiento")
+precio_animal   <- mediana_2022(animales,  "especie",  "precio")
+```
+
+```{r}
+#| echo: false
+mayores <- cultivo |> filter(anio == 2022) |> summarise(.by = cultivo, v = sum(kg * buscar(cultivo, precio_cultivo) * peso, na.rm = TRUE)) |> slice_max(v, n = 8)
+mayores |> transmute(n = stringr::str_to_sentence(cultivos$nombre_cultivo[match(cultivo, cultivos$cultivo)]), p = con_coma(buscar(cultivo, precio_cultivo), 2),
+                     r = con_coma(buscar(cultivo, rend_cultivo), 0), c = con_coma(rend_cultivo$productores[match(cultivo, rend_cultivo$codigo)], 0)) |>
+  kable(col.names = c("Los 8 cultivos de mayor valor", "Precio fijo (S/ por kg)", "Rendimiento mediano (kg por ha)", "Productores"), align = "lrrr")
+```
+
+## Valor de la producción {#valor}
+
+Multiplicar cada producto por su precio fijo permite sumar papas con leche. Lo usan PRO-01, PRO-02, MER-01 y RES-01.
+
+- **Agrícola:** kilogramos de cada cultivo, sin lo perdido, por su precio fijo.
+- **Pecuario:** leche, huevos, lana, fibra y miel por su precio fijo, más los animales vendidos y consumidos por su precio por cabeza.
+
+```{r}
+cultivo   <- cultivo   |> mutate(valor = kg * buscar(cultivo, precio_cultivo))
+pecuarios <- pecuarios |> mutate(valor = kg * buscar(producto, precio_pecuario))
+animales  <- animales  |> mutate(valor = (vendidos + consumidos) * buscar(especie, precio_animal))
+
+agricola <- suma(cultivo$valor, cultivo$id)
+pecuario <- coalesce(suma(pecuarios$valor, pecuarios$id), 0) + coalesce(suma(animales$valor, animales$id), 0)
+
+perdio_un_cultivo <- prod$id %in% perdidos$id                                              # aparece en la tabla de cultivos perdidos por completo
+tiene_produccion  <- !is.na(agricola) | pecuario > 0 | perdio_un_cultivo
+produccion        <- if_else(tiene_produccion, coalesce(agricola, 0) + pecuario, NA)       # quien perdió toda su cosecha lleva 0, no vacío
+```
+
+## Límites de la escala {#limites}
+
+De los 33 indicadores, 28 ya están entre 0 y 100 por su definición (sí o no, porcentajes, puntajes) y uno, RES-03, usa un límite fijo. Los otros cuatro, de **PRO-01 a PRO-04, no tienen un máximo natural**. Las fichas los llevan a 0–100 con dos límites de 2022: **0 puntos** es el percentil 1 y **100 puntos** es el percentil 99, en **escala logarítmica**: duplicar la producción suma los mismos puntos a un productor pequeño que a uno grande.
+
+```{r}
+escala_log <- function(x, minimo, maximo) {
+  s <- 100 * (log(x) - log(minimo)) / (log(maximo) - log(minimo))
+  if_else(x > 0, pmin(pmax(s, 0), 100), 0)                                                 # producción nula = 0 puntos
+}
+
+LIMITES <- list()
+con_limites <- function(codigo) {
+  x <- valor[[codigo]]
+  de_2022 <- which(prod$anio == 2022 & x > 0)
+  LIMITES[[codigo]] <<- percentil(x[de_2022], prod$peso[de_2022], c(0.01, 0.99))
+  escala_log(x, LIMITES[[codigo]][1], LIMITES[[codigo]][2])
+}
+```
+
+# 3. Productividad {#productividad}
+
+¿Cuánto produce el productor con la tierra, el trabajo, los cultivos y los animales que tiene?
+
+### PRO-01 · Valor de la producción agropecuaria por hectárea {#pro-01}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Cuánto valor genera cada hectárea que conduce. |
+| **Fórmula** | (valor agrícola + valor pecuario) ÷ superficie agropecuaria |
+| **A quién se aplica** | Productores con superficie agropecuaria y alguna producción. Quien perdió toda su cosecha lleva 0. |
+| **Escala 0–100** | 0 = S/ 101 · 100 = S/ 66 476 por hectárea (logarítmica) |
+| **Ejemplo inventado** | Rosa produce S/ 6 000 en 2 hectáreas: S/ 3 000 por hectárea → **52 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("PRO-01")
+```
+
+```{r}
+usos <- usos |> rename(
+  codigo_uso = P115_COD,
+  tipo_uso   = P115_TIPO,
+  ha_lote    = P117_SUP_HA)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+# Superficie agropecuaria: cultivos, tierra sin cultivo, en descanso y pastos (sin plantaciones forestales, montes ni otros usos)
+usos <- usos |> mutate(
+  sin_cultivo_o_pastos = codigo_uso %in% 9001:9005,
+  con_cultivo          = (is.na(codigo_uso) | codigo_uso < 9000) & !(tipo_uso %in% 4))
+agropecuaria <- usos |> filter(con_cultivo | sin_cultivo_o_pastos)
+superficie   <- suma(agropecuaria$ha_lote, agropecuaria$id)
+
+valor[["PRO-01"]]  <- produccion / superficie
+puntos[["PRO-01"]] <- con_limites("PRO-01")
+
+resumen("PRO-01")
+```
+
+### PRO-02 · Valor de la producción agropecuaria por trabajador {#pro-02}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Cuánto valor genera cada persona que trabaja en la unidad agropecuaria. |
+| **Fórmula** | (valor agrícola + valor pecuario) ÷ número de trabajadores |
+| **A quién se aplica** | Productores con alguna producción. Quien perdió toda su cosecha lleva 0. |
+| **Escala 0–100** | 0 = S/ 55 · 100 = S/ 93 788 por trabajador (logarítmica) |
+| **Ejemplo inventado** | Luis produce S/ 9 000 con su esposa y su hijo: S/ 3 000 por trabajador → **54 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("PRO-02")
+```
+
+```{r}
+hogar <- hogar |> rename(
+  parentesco = P1102,
+  edad       = P1104_A,
+  participa  = P1107)
+prod  <- prod  |> rename(peones_h_1 = P1001A_2A_1C, peones_m_1 = P1001A_2A_2C,       # en la actividad agrícola
+                         peones_h_2 = P1002B_7A_1C, peones_m_2 = P1002B_7A_2C)       # en la actividad pecuaria
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+# Del hogar: el productor y los miembros de 14 años o más que participan
+trabaja    <- hogar |> filter(parentesco == 1 | (si(participa) & coalesce(edad, 99) >= 14))
+familiares <- coalesce(suma(rep(1, nrow(trabaja)), trabaja$id), 0)
+
+# Contratados: los peones permanentes. Se toma la mayor de las dos cifras, para no contar dos veces a la misma persona
+permanentes <- with(prod, pmax(coalesce(peones_h_1, 0) + coalesce(peones_m_1, 0), coalesce(peones_h_2, 0) + coalesce(peones_m_2, 0)))
+
+trabajadores       <- pmax(familiares + permanentes, 1)
+valor[["PRO-02"]]  <- produccion / trabajadores
+puntos[["PRO-02"]] <- con_limites("PRO-02")
+
+resumen("PRO-02")
+```
+
+### PRO-03 · Rendimiento agrícola respecto de la mediana nacional, en porcentaje {#pro-03}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si sus cultivos rinden más o menos que la mediana del país. |
+| **Fórmula** | valor de lo que cosechó ÷ valor de lo que habría cosechado con el rendimiento mediano nacional × 100 |
+| **A quién se aplica** | Productores con cultivos cosechados que tienen al menos 30 casos en 2022. Quien perdió todos sus cultivos lleva 0. |
+| **Escala 0–100** | 0 = 26 % · 100 = 345 % de la mediana (logarítmica) |
+| **Ejemplo inventado** | Ana cosecha 6 000 kg de papa en 1 hectárea. La mediana es 8 000 kg: obtiene 75 % → **41 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("PRO-03")
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+con_30 <- filter(rend_cultivo, productores >= 30)
+cultivo <- cultivo |> mutate(esperado = if_else(ha > 0 & !is.na(kg), ha * buscar(cultivo, con_30) * buscar(cultivo, precio_cultivo), NA))
+c3 <- filter(cultivo, !is.na(esperado))
+
+valor[["PRO-03"]] <- suma(c3$valor, c3$id) / suma(c3$esperado, c3$id) * 100
+perdio_todos <- perdio_un_cultivo & is.na(valor[["PRO-03"]]) & coalesce(agricola, 0) == 0
+valor[["PRO-03"]][perdio_todos] <- 0
+puntos[["PRO-03"]] <- con_limites("PRO-03")
+
+resumen("PRO-03")
+```
+
+### PRO-04 · Rendimiento pecuario respecto de la mediana nacional, en porcentaje {#pro-04}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si sus animales producen más o menos que la mediana del país. |
+| **Fórmula** | valor de lo que produjo ÷ valor de lo que habría producido con la mediana nacional por animal × 100 |
+| **A quién se aplica** | Productores con leche, huevos, lana, fibra o miel. Sin estos productos queda vacío. |
+| **Escala 0–100** | 0 = 10 % · 100 = 470 % de la mediana (logarítmica) |
+| **Ejemplo inventado** | Teodoro saca 1 500 kg de leche de 2 vacas. La mediana es 600 kg por vaca: obtiene 125 % → **66 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("PRO-04")
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+con_30 <- filter(rend_pecuario, productores >= 30)
+pecuarios <- pecuarios |> mutate(esperado = if_else(animales_en_produccion > 0 & !is.na(kg), animales_en_produccion * buscar(producto, con_30) * buscar(producto, precio_pecuario), NA))
+c4 <- filter(pecuarios, !is.na(esperado))
+
+valor[["PRO-04"]]  <- suma(c4$valor, c4$id) / suma(c4$esperado, c4$id) * 100
+puntos[["PRO-04"]] <- con_limites("PRO-04")
+
+resumen("PRO-04")
+```
+
+### PRO-05 · Porcentaje de la superficie sembrada que se cosechó {#pro-05}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Qué parte de lo que sembró llegó a cosecharse. |
+| **Fórmula** | superficie cosechada ÷ superficie sembrada × 100, solo en cultivos transitorios |
+| **A quién se aplica** | Productores que sembraron cultivos transitorios, como papa o maíz. |
+| **Escala 0–100** | Ya está en 0–100 |
+| **Ejemplo inventado** | Rosa sembró 2 hectáreas y una helada le quitó media: cosechó 1,5 → **75 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("PRO-05")
+```
+
+```{r}
+prod     <- prod     |> mutate(unidad_local = decimal(P104_ENT, P104_DEC), unidad_ha = P104_SUP_HA)
+cultivos <- cultivos |> mutate(sembrada_local = decimal(P210_SUP_1, P210_SUP_2), cosechada_local = decimal(P217_SUP_1, P217_SUP_2))
+perdidos <- perdidos |> rename(tipo_cultivo = P224B_TIPO) |> mutate(perdida_local = decimal(P224D_SUP_1, P224D_SUP_2))
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+# Cuántas hectáreas tiene la medida que usa el productor (yugada, topo, tarea…)
+prod <- prod |> mutate(ha_por_medida = if_else(unidad_local > 0 & unidad_ha > 0, unidad_ha / unidad_local, 1, missing = 1))
+de_su_medida <- function(id) prod$ha_por_medida[match(id, prod$id)]
+
+cultivos <- cultivos |> mutate(
+  ha_por_medida = if_else(cosechada_local > 0 & ha_cosechada > 0, ha_cosechada / cosechada_local, de_su_medida(id), missing = de_su_medida(id)),
+  ha_sembrada   = sembrada_local * ha_por_medida)
+perdidos <- perdidos |> mutate(ha_sembrada = perdida_local * de_su_medida(id))
+
+# Solo transitorios. Lo cosechado no puede superar lo sembrado, y lo perdido por completo suma a lo sembrado
+transitorios <- filter(cultivos, tipo_cultivo == 1)
+se_perdieron <- filter(perdidos, tipo_cultivo == 1)
+cosechada <- coalesce(suma(pmin(coalesce(transitorios$ha_cosechada, 0), transitorios$ha_sembrada), transitorios$id), 0)
+sembrada  <- coalesce(suma(c(transitorios$ha_sembrada, se_perdieron$ha_sembrada), c(transitorios$id, se_perdieron$id)), 0)
+
+puntos[["PRO-05"]] <- if_else(sembrada > 0, cosechada / sembrada * 100, NA)
+
+resumen("PRO-05")
+```
+
+### Subíndice de Productividad
+
+**SPRO = (PRO-01 + PRO-02 + R) ÷ 3**
+
+**R** es el puntaje de rendimiento. Junta cultivos y crianza según lo que pesa cada uno en la producción del productor, y descuenta la superficie que se perdió:
+
+R = a × PRO-03 × J + (1 − a) × PRO-04
+
+- **a**: parte agrícola del valor de su producción.
+- **J** = (1 − t) + t × PRO-05 ÷ 100, donde **t** es la parte de su superficie de cultivos que es de transitorios. Si no perdió superficie, J = 1.
+
+Se necesitan al menos dos de las tres partes.
+
+```{r}
+otros_cultivos <- filter(cultivos, !(tipo_cultivo %in% 1))
+permanentes_ha <- coalesce(suma(otros_cultivos$ha_cosechada, otros_cultivos$id), 0)
+
+t <- if_else(sembrada + permanentes_ha > 0, sembrada / (sembrada + permanentes_ha), 0)
+J <- (1 - t) + t * coalesce(puntos[["PRO-05"]], 100) / 100
+a <- if_else(produccion > 0, coalesce(agricola, 0) / produccion, 1, missing = 1)
+
+R_cultivos <- puntos[["PRO-03"]] * J
+R_crianza  <- puntos[["PRO-04"]]
+R <- coalesce(a * R_cultivos + (1 - a) * R_crianza, R_cultivos, R_crianza)                  # si solo tiene uno de los dos, R es ese
+
+partes <- cbind(puntos[["PRO-01"]], puntos[["PRO-02"]], R)
+subindice[["Productividad"]] <- if_else(rowSums(!is.na(partes)) >= 2, rowMeans(partes, na.rm = TRUE), NA)
+
+resumen("Productividad", subindice[["Productividad"]])
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7.2
+#| fig-height: 5.6
+#| fig-dpi: 150
+grafico("Productividad")
+```
+
+# 4. Mercado {#mercado}
+
+¿Vende lo que produce, a qué mercados llega y con qué información y organización cuenta?
+
+### MER-01 · Porcentaje del valor de la producción agropecuaria que se vende {#mer-01}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Qué parte de lo que produce sale a la venta. |
+| **Fórmula** | valor vendido ÷ valor producido × 100, los dos a precio fijo |
+| **A quién se aplica** | Productores con producción agrícola o pecuaria. |
+| **Escala 0–100** | 0 % = 0 · 100 % = 100 |
+| **Ejemplo inventado** | Luis produce S/ 10 000 y vende S/ 6 000 → **60 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("MER-01")
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+cultivos  <- cultivos  |> mutate(valor_vendido = kg_vendido * buscar(cultivo, precio_cultivo))
+pecuarios <- pecuarios |> mutate(valor_vendido = kg_vendido * buscar(producto, precio_pecuario))
+animales  <- animales  |> mutate(valor_vendido = vendidos * buscar(especie, precio_animal))
+vendido   <- coalesce(suma(cultivos$valor_vendido, cultivos$id), 0) + coalesce(suma(pecuarios$valor_vendido, pecuarios$id), 0) + coalesce(suma(animales$valor_vendido, animales$id), 0)
+
+puntos[["MER-01"]] <- if_else(produccion > 0, pmin(vendido / produccion * 100, 100), NA)
+
+resumen("MER-01")
+```
+
+### MER-02 · Puntaje de alcance de mercado, ponderado por el valor de las ventas agropecuarias {#mer-02}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Qué tan lejos llegan sus ventas: mercado local, regional, nacional o exterior. |
+| **Fórmula** | Σ (valor vendido de cada producto × su alcance) ÷ Σ valor vendido |
+| **A quién se aplica** | Productores que venden. Quien no vende queda vacío. |
+| **Escala 0–100** | Local 0 · Regional 33 · Lima o agroindustria 67 · Exterior 100. Si un producto va a varios destinos, se promedian. |
+| **Ejemplo inventado** | Ana vende S/ 3 000 de papa en su feria local y en Lima (promedio 33,5) y S/ 1 000 de palta al exterior (100) → **50 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("MER-02")
+```
+
+```{r}
+cultivos <- cultivos |> rename(
+  destino_local         = P223_1,
+  destino_regional      = P223_2,
+  destino_exterior      = P223_3,
+  destino_agroindustria = P223_4,
+  destino_lima          = P223_5)
+animales <- animales |> rename(
+  destino_en_chacra      = P403AA_1,
+  destino_local          = P403AA_2,
+  destino_camal_local    = P403AA_3,
+  destino_regional       = P403AA_4,
+  destino_camal_regional = P403AA_5,
+  destino_camal_lima     = P403AA_6,
+  destino_exterior       = P403AA_7,
+  destino_agroindustria  = P403AA_8,
+  destino_lima           = P403AA_9)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+PUNTAJE <- c(destino_en_chacra = 0, destino_local = 0, destino_camal_local = 0, destino_regional = 33, destino_camal_regional = 33,
+             destino_camal_lima = 67, destino_lima = 67, destino_agroindustria = 67, destino_exterior = 100)
+
+# Alcance de un producto: promedio de los puntajes de todos los destinos que marcó
+alcance <- function(tabla) {
+  destinos <- intersect(names(PUNTAJE), names(tabla))
+  marcados <- sapply(tabla[destinos], si)
+  if_else(rowSums(marcados) > 0, drop(marcados %*% PUNTAJE[destinos]) / rowSums(marcados), NA)
+}
+ventas <- bind_rows(transmute(cultivos, id, valor_vendido, alcance = alcance(cultivos)), transmute(animales, id, valor_vendido, alcance = alcance(animales))) |>
+  filter(valor_vendido > 0, !is.na(alcance))
+
+puntos[["MER-02"]] <- suma(ventas$valor_vendido * ventas$alcance, ventas$id) / suma(ventas$valor_vendido, ventas$id)
+
+resumen("MER-02")
+```
+
+### MER-03 · Número de tipos de comprador distintos entre todos sus cultivos y especies {#mer-03}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si depende de un solo tipo de comprador o tiene varios. |
+| **Fórmula** | número de tipos de comprador distintos: acopiador, mayorista, minorista, asociación, empresa o consumidor final |
+| **A quién se aplica** | Productores que venden. Quien no vende queda vacío. |
+| **Escala 0–100** | 1 tipo = 33 · 2 tipos = 67 · 3 o más = 100 |
+| **Ejemplo inventado** | Luis vende al acopiador y a un mayorista: 2 tipos → **67 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("MER-03")
+```
+
+```{r}
+cultivos <- cultivos |> rename(
+  comprador_acopiador  = P222_1,
+  comprador_mayorista  = P222_2,
+  comprador_minorista  = P222_3,
+  comprador_asociacion = P222_4,
+  comprador_empresa    = P222_5,
+  comprador_consumidor = P222_6)
+animales <- animales |> rename(
+  comprador_acopiador  = P403B_1,
+  comprador_mayorista  = P403B_2,
+  comprador_minorista  = P403B_3,
+  comprador_asociacion = P403B_4,
+  comprador_empresa    = P403B_5,
+  comprador_consumidor = P403B_6)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+le_vendio_a <- function(comprador) prod$id %in% c(cultivos$id[si(cultivos[[comprador]])], animales$id[si(animales[[comprador]])])
+tipos <- rowSums(sapply(grep("^comprador_", names(cultivos), value = TRUE), le_vendio_a))   # cuántos tipos distintos tiene
+
+puntos[["MER-03"]] <- case_when(tipos == 1 ~ 33, tipos == 2 ~ 67, tipos >= 3 ~ 100)
+
+resumen("MER-03")
+```
+
+### MER-04 · Porcentaje de productores que destinan a la venta derivados de su producción {#mer-04}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si coloca en el mercado productos transformados, como queso, chuño o harina. |
+| **Fórmula** | 100 si vendió derivados de su producción; 0 si no |
+| **A quién se aplica** | Productores con producción agrícola o pecuaria. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("MER-04")
+```
+
+```{r}
+deriv_agr <- deriv_agr |> mutate(vendido = decimal(P229E_1_CANT_ENT, P229E_1_CANT_DEC))
+deriv_pec <- deriv_pec |> mutate(vendido = decimal(P421_1_CANT_ENT, P421_1_CANT_DEC))
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+vendio_derivados <- prod$id %in% c(deriv_agr$id[deriv_agr$vendido > 0], deriv_pec$id[deriv_pec$vendido > 0])
+
+puntos[["MER-04"]] <- si_no(vendio_derivados, coalesce(produccion > 0, FALSE))
+
+resumen("MER-04")
+```
+
+### MER-05 · Porcentaje de productores asociados o que venden a una asociación o cooperativa {#mer-05}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si trabaja junto con otros productores para organizarse o vender. |
+| **Fórmula** | 100 si pertenece a una asociación, cooperativa o comité, o si le vendió a una asociación o cooperativa; 0 si no |
+| **A quién se aplica** | Todos los productores. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("MER-05")
+```
+
+```{r}
+prod <- prod |> rename(pertenece_organizacion = P801)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+vendio_a_asociacion <- le_vendio_a("comprador_asociacion")                                  # función creada en MER-03
+
+puntos[["MER-05"]] <- si_no(si(prod$pertenece_organizacion) | vendio_a_asociacion, !is.na(prod$pertenece_organizacion))
+
+resumen("MER-05")
+```
+
+### MER-06 · Porcentaje de productores que usan información de precios {#mer-06}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si decide con información de precios. |
+| **Fórmula** | 100 si usó información de precios de venta, de fertilizantes o de insumos pecuarios; 0 si no |
+| **A quién se aplica** | Todos los productores. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("MER-06")
+```
+
+```{r}
+prod <- prod |> rename(
+  info_precio_venta         = P707_1,
+  info_precio_fertilizantes = P707_6_1,
+  info_precio_insumos       = P707_6_3)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["MER-06"]] <- si_no(alguna("info_precio_"), !is.na(prod$info_precio_venta))
+
+resumen("MER-06")
+```
+
+### Subíndice de Mercado
+
+**SMER = promedio de MER-01 a MER-06**
+
+Se necesitan al menos 3 indicadores con dato. A quien no vende no se le aplican MER-02 ni MER-03: no vender ya le cuesta en MER-01.
+
+```{r}
+subindice[["Mercado"]] <- promedio(paste0("MER-0", 1:6), minimo = 3)
+
+resumen("Mercado", subindice[["Mercado"]])
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7.2
+#| fig-height: 5.6
+#| fig-dpi: 150
+grafico("Mercado")
+```
+
+# 5. Tecnología {#tecnologia}
+
+¿Usa maquinaria, riego tecnificado, semilla certificada, mejoramiento genético y asistencia?
+
+### TEC-01 · Puntaje de uso de maquinaria o equipo agrícola {#tec-01}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si trabaja con maquinaria o equipo, propio o alquilado. |
+| **Fórmula** | 100 si usó maquinaria; 50 si solo usó equipo; 0 si no usó |
+| **A quién se aplica** | Todos los productores. |
+| **Escala 0–100** | Maquinaria = 100 · solo equipo = 50 · no usó = 0. En el departamento es un puntaje promedio, no un porcentaje. |
+| **Ejemplo inventado** | Rosa alquila un tractor → **100 puntos**. Luis solo usa una mochila fumigadora → **50 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("TEC-01")
+```
+
+```{r}
+prod       <- prod       |> rename(uso_maquinaria = P1206)
+maquinaria <- maquinaria |> rename(tipo_maquina = P1207_TIPO, nombre_maquina = P1207_NOM)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+con_maquinaria <- prod$id %in% maquinaria$id[maquinaria$tipo_maquina %in% 1]                # tipo 1 = maquinaria; tipo 2 = equipo
+
+puntos[["TEC-01"]] <- case_when(!prod$uso_maquinaria %in% 1:2 ~ NA, con_maquinaria ~ 100, si(prod$uso_maquinaria) ~ 50, .default = 0)
+
+resumen("TEC-01")
+```
+
+::: {.callout-warning}
+## Por qué el equipo vale la mitad
+La pregunta cuenta igual un tractor que una mochila fumigadora, y desde 2023 la mochila se registra mucho más. Con 50 puntos para el equipo, ese registro pesa menos en el puntaje, aunque todavía empuja una parte del aumento.
+:::
+
+```{r}
+porcentaje <- function(cumple) prod |> mutate(x = cumple) |> summarise(.by = anio, p = 100 * sum(peso * x) / sum(peso)) |> pull(p)
+rbind("Usó maquinaria o equipo" = porcentaje(si(prod$uso_maquinaria)),
+      "Usó maquinaria, como el tractor"  = porcentaje(prod$id %in% maquinaria$id[maquinaria$tipo_maquina %in% 1]),
+      "Usó mochila fumigadora"           = porcentaje(prod$id %in% maquinaria$id[grepl("MOCHILA", toupper(maquinaria$nombre_maquina))])) |>
+  as.data.frame() |> setNames(ANIOS) |> tibble::rownames_to_column("% de productores") |> cuadro()
+```
+
+### TEC-02 · Porcentaje de la superficie bajo riego con riego tecnificado {#tec-02}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Qué parte de la tierra que riega usa un sistema que ahorra agua. |
+| **Fórmula** | superficie con riego tecnificado ÷ superficie bajo riego × 100. Tecnificado: exudación, goteo, microaspersión o aspersión |
+| **A quién se aplica** | Productores con lotes bajo riego. Solo secano queda vacío. |
+| **Escala 0–100** | 0 % = 0 · 100 % = 100 |
+| **Ejemplo inventado** | Rosa riega 3 hectáreas y una es por goteo → **33 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("TEC-02")
+```
+
+```{r}
+usos <- usos |> rename(riego = P119, sistema_riego = P121)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+regados      <- filter(usos, riego == 1)
+tecnificados <- filter(regados, sistema_riego %in% 1:4)
+ha_regada      <- suma(regados$ha_lote, regados$id)
+ha_tecnificada <- coalesce(suma(tecnificados$ha_lote, tecnificados$id), 0)
+
+puntos[["TEC-02"]] <- ha_tecnificada / ha_regada * 100
+
+resumen("TEC-02")
+```
+
+### TEC-03 · Porcentaje de la superficie sembrada con semilla certificada o comprada a semilleros o viveros {#tec-03}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Qué parte de lo que siembra usa semilla certificada o de semillero o vivero. |
+| **Fórmula** | superficie sembrada con semilla certificada o comprada a semilleros o viveros ÷ superficie sembrada con semilla × 100 |
+| **A quién se aplica** | Productores que sembraron con semilla en el periodo. |
+| **Escala 0–100** | 0 % = 0 · 100 % = 100 |
+| **Ejemplo inventado** | Luis siembra 4 hectáreas: una con semilla certificada y otra con semilla comprada a un vivero → **50 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("TEC-03")
+```
+
+```{r}
+cultivos <- cultivos |> rename(semilla = P214)
+semillas <- semillas |> rename(
+  cultivo      = P234_COD,
+  de_semillero = P235A_4,
+  de_vivero    = P235A_5)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+con_semilla <- filter(cultivos, semilla %in% 1:2, ha_sembrada > 0)
+semillero   <- filter(semillas, si(de_semillero) | si(de_vivero))
+de_calidad  <- filter(con_semilla, semilla == 1 | paste(id, cultivo) %in% paste(semillero$id, semillero$cultivo))
+
+puntos[["TEC-03"]] <- coalesce(suma(de_calidad$ha_sembrada, de_calidad$id), 0) / suma(con_semilla$ha_sembrada, con_semilla$id) * 100
+
+resumen("TEC-03")
+```
+
+### TEC-04 · Porcentaje de productores pecuarios que aplican mejoramiento genético o llevan registros productivos {#tec-04}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si mejora la genética de su ganado o lleva registros. |
+| **Fórmula** | 100 si aplica al menos una práctica: registros, índices productivos, inseminación artificial, reproductores mejorados o transferencia de embriones; 0 si no |
+| **A quién se aplica** | Productores con crianza. Sin crianza queda vacío. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("TEC-04")
+```
+
+```{r}
+prod <- prod |> rename(
+  genetica_registros     = P501A_16A,
+  genetica_indices       = P501A_16B,
+  genetica_inseminacion  = P501A_16C,
+  genetica_reproductores = P501A_16D,
+  genetica_embriones     = P501A_16E)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+con_crianza <- !is.na(prod$P501A_1)                                                        # respondió el capítulo 500
+
+puntos[["TEC-04"]] <- si_no(alguna("genetica_"), con_crianza)
+
+resumen("TEC-04")
+```
+
+### TEC-05 · Porcentaje de productores que recibieron capacitación o asistencia técnica productiva {#tec-05}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si recibió apoyo técnico para producir. |
+| **Fórmula** | 100 si recibió capacitación en temas productivos (últimos 3 años), asistencia técnica (el año de la encuesta o el anterior) o escuela de campo (últimos 12 meses); 0 si no |
+| **A quién se aplica** | Todos los productores. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("TEC-05")
+```
+
+```{r}
+temas <- setdiff(grep("^P702_", names(prod), value = TRUE), c("P702_20B", "P702_21", "P702_22", "P702_23"))   # estos cuatro son de inocuidad, no productivos
+prod  <- prod |>
+  rename(
+  recibio_capacitacion = P701,
+  recibio_asistencia   = P704,
+  escuela_de_campo     = P706C) |>
+  rename_with(\(p) sub("P702_", "tema_", p), all_of(temas)) |>
+  rename_with(\(p) sub("P706A_", "asistencia_anio_", p), starts_with("P706A_"))                # año de la última asistencia, por tema
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+capacitado  <- si(prod$recibio_capacitacion) & alguna("tema_")
+ultima      <- do.call(pmax, c(select(prod, starts_with("asistencia_anio_")), na.rm = TRUE))   # la más reciente de todos los temas
+asistido    <- si(prod$recibio_asistencia) & (is.na(ultima) | ultima >= prod$anio - 1)         # si no dijo el año, cuenta
+
+puntos[["TEC-05"]] <- si_no(capacitado | asistido | si(prod$escuela_de_campo), !is.na(prod$recibio_capacitacion))
+
+resumen("TEC-05")
+```
+
+### Subíndice de Tecnología
+
+**STEC = promedio de TEC-01 a TEC-05**
+
+Se necesitan al menos 2 indicadores con dato. Cada productor se evalúa en lo que le aplica: quien no riega no tiene TEC-02 y quien no cría animales no tiene TEC-04.
+
+```{r}
+subindice[["Tecnología"]] <- promedio(paste0("TEC-0", 1:5), minimo = 2)
+
+resumen("Tecnología", subindice[["Tecnología"]])
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7.2
+#| fig-height: 5.6
+#| fig-dpi: 150
+grafico("Tecnología")
+```
+
+# 6. Sostenibilidad {#sostenibilidad}
+
+¿Cuida el suelo, el agua y los pastos con los que produce?
+
+### SOS-01 · Puntaje de prácticas de conservación o recuperación del suelo {#sos-01}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Cuánto protege o recupera el suelo que cultiva. |
+| **Fórmula** | número de prácticas que aplica, de 7: materia orgánica, rotación de cultivos, terrazas o andenes, surcos en contorno, o recuperación de suelos erosionados, compactados o salinos |
+| **A quién se aplica** | Productores con cultivos. |
+| **Escala 0–100** | 0 prácticas = 0 · 1 = 33 · 2 = 67 · 3 o más = 100. En el departamento es un puntaje promedio, no un porcentaje. |
+| **Ejemplo inventado** | Luis solo rota cultivos: 1 práctica → **33 puntos**. Rosa rota, usa materia orgánica y hace surcos en contorno: 3 prácticas → **100 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("SOS-01")
+```
+
+```{r}
+prod <- prod |> rename(
+  actividad_agricola     = P142_1,
+  suelo_materia_organica = P301A_2,
+  suelo_rotacion         = P301A_3,
+  suelo_terrazas         = P301A_4,
+  suelo_surcos_contorno  = P301A_8,
+  suelo_erosionado       = P301A_4A,
+  suelo_compactado       = P301A_4B,
+  suelo_salino           = P301A_4C)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+con_cultivos <- si(prod$actividad_agricola) & !is.na(prod$suelo_materia_organica)          # cultivó en los últimos 12 meses y respondió el capítulo 300
+
+puntos[["SOS-01"]] <- por_practicas("suelo_", con_cultivos)
+
+resumen("SOS-01")
+```
+
+### SOS-02 · Puntaje de prácticas de control del agua de riego {#sos-02}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si mide o programa el agua con la que riega. |
+| **Fórmula** | número de prácticas que aplica, de 3: determinar la cantidad de agua, determinar cada cuánto regar y medir el agua que ingresa |
+| **A quién se aplica** | Productores con al menos un lote bajo riego. |
+| **Escala 0–100** | 0 prácticas = 0 · 1 = 33 · 2 = 67 · 3 = 100. En el departamento es un puntaje promedio, no un porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("SOS-02")
+```
+
+```{r}
+prod <- prod |> rename(
+  agua_cantidad   = P301A_9,
+  agua_frecuencia = P301A_10,
+  agua_medicion   = P301A_11)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["SOS-02"]] <- por_practicas("agua_", !is.na(ha_regada) & con_cultivos)
+
+resumen("SOS-02")
+```
+
+### SOS-03 · Porcentaje de productores que usan fertilizantes y plaguicidas por recomendación técnica {#sos-03}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si usa agroquímicos con recomendación técnica o alternativas a ellos. |
+| **Fórmula** | 100 si un especialista recomendó cada agroquímico que usa, o si aplica control biológico o manejo integrado de plagas; 0 si no |
+| **A quién se aplica** | Productores que usan fertilizantes o plaguicidas. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("SOS-03")
+```
+
+```{r}
+prod <- prod |> rename(
+  usa_fertilizantes        = P301A_14,
+  usa_plaguicidas          = P301A_15,
+  fertilizante_recomendado = P312B,
+  plaguicida_recomendado   = P318B,
+  alternativa_biologico    = P301A_16,
+  alternativa_integrado    = P301A_17)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+fertiliza <- si(prod$usa_fertilizantes)
+fumiga    <- si(prod$usa_plaguicidas)
+todo_recomendado <- (!fertiliza | si(prod$fertilizante_recomendado)) & (!fumiga | si(prod$plaguicida_recomendado))
+
+puntos[["SOS-03"]] <- si_no(todo_recomendado | alguna("alternativa_"), fertiliza | fumiga)
+
+resumen("SOS-03")
+```
+
+### SOS-04 · Puntaje de prácticas de manejo sostenible de pastos {#sos-04}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si maneja sus pastos para que se recuperen. |
+| **Fórmula** | número de prácticas que aplica, de 7: manejar pastos permanentes, rotar canchas o corrales, sembrar forraje, resembrar, instalar pastos entre árboles o abonar |
+| **A quién se aplica** | Productores con crianza que usan pastos: a los demás la encuesta no les hace estas preguntas y quedan vacíos. |
+| **Escala 0–100** | 0 prácticas = 0 · 1 = 33 · 2 = 67 · 3 o más = 100. En el departamento es un puntaje promedio, no un porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("SOS-04")
+```
+
+```{r}
+prod <- prod |> rename(
+  pasto_manejo            = P501A_13,
+  pasto_rotacion_canchas  = P501A_17,
+  pasto_rotacion_corrales = P501A_19,
+  pasto_siembra_forraje   = P501A_20,
+  pasto_resiembra         = P501A_21,
+  pasto_entre_arboles     = P501A_22,
+  pasto_abono             = P501A_23)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["SOS-04"]] <- por_practicas("pasto_", !is.na(prod$pasto_rotacion_canchas))
+
+resumen("SOS-04")
+```
+
+### SOS-05 · Porcentaje de productores que aprovechan los residuos de su producción {#sos-05}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si aprovecha los residuos de su chacra y sus animales. |
+| **Fórmula** | 100 si usa los residuos de cultivos como alimento o abono, o el estiércol como abono; 0 si no |
+| **A quién se aplica** | Productores agrícolas o pecuarios. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("SOS-05")
+```
+
+```{r}
+prod <- prod |> rename(
+  actividad_pecuaria = P142_2,
+  residuo_alimento   = P601_2,
+  residuo_abono      = P601_4,
+  residuo_estiercol  = P602_4)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+cultiva_o_cria <- si(prod$actividad_agricola) | si(prod$actividad_pecuaria)
+
+puntos[["SOS-05"]] <- si_no(alguna("residuo_"), cultiva_o_cria & !is.na(prod$residuo_alimento))
+
+resumen("SOS-05")
+```
+
+### Subíndice de Sostenibilidad
+
+**SSOS = promedio de SOS-01 a SOS-05**
+
+Se necesitan al menos 2 indicadores con dato.
+
+```{r}
+subindice[["Sostenibilidad"]] <- promedio(paste0("SOS-0", 1:5), minimo = 2)
+
+resumen("Sostenibilidad", subindice[["Sostenibilidad"]])
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7.2
+#| fig-height: 5.6
+#| fig-dpi: 150
+grafico("Sostenibilidad")
+```
+
+# 7. Financiamiento {#financiamiento}
+
+¿Accede a crédito y ahorro, y tiene un título que lo respalde?
+
+### FIN-01 · Porcentaje de productores que obtuvieron crédito para su actividad agropecuaria {#fin-01}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si consiguió crédito y lo usó en su actividad. |
+| **Fórmula** | 100 si obtuvo el crédito que pidió y lo usó en su actividad agropecuaria; 0 si no |
+| **A quién se aplica** | Todos los productores. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("FIN-01")
+```
+
+```{r}
+prod <- prod |> rename(
+  obtuvo_credito       = P902,
+  credito_en_otra_cosa = P904_9,
+  tiene_cuenta         = P907)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+respondio <- !is.na(prod$tiene_cuenta)                                                     # respondió el capítulo 900
+
+puntos[["FIN-01"]] <- si_no(si(prod$obtuvo_credito) & !si(prod$credito_en_otra_cosa), respondio)
+
+resumen("FIN-01")
+```
+
+### FIN-02 · Porcentaje de productores con cuenta de ahorro {#fin-02}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si está dentro del sistema financiero. |
+| **Fórmula** | 100 si tuvo alguna cuenta de ahorro; 0 si no |
+| **A quién se aplica** | Todos los productores. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("FIN-02")
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["FIN-02"]] <- si_no(si(prod$tiene_cuenta), respondio)
+
+resumen("FIN-02")
+```
+
+### FIN-03 · Porcentaje de productores con al menos una parcela con título inscrito en registros públicos {#fin-03}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si tiene al menos una parcela que podría respaldar un crédito. |
+| **Fórmula** | 100 si alguna de sus parcelas es propia y tiene título inscrito en registros públicos; 0 si no |
+| **A quién se aplica** | Productores con parcelas. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("FIN-03")
+```
+
+```{r}
+parcelas <- parcelas |> rename(propietario = P111_1, situacion_titulo = P112)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+inscritas <- filter(parcelas, propietario == 1, situacion_titulo == 1)
+
+puntos[["FIN-03"]] <- si_no(prod$id %in% inscritas$id, prod$id %in% parcelas$id)
+
+resumen("FIN-03")
+```
+
+### FIN-04 · Porcentaje de productores con cuenta de ahorro en una institución distinta del Banco de la Nación {#fin-04}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si llega a una institución financiera además del banco que paga los programas sociales. |
+| **Fórmula** | 100 si tuvo cuenta en Agrobanco, caja, banca privada, financiera, cooperativa u otra; 0 si no |
+| **A quién se aplica** | Todos los productores. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("FIN-04")
+```
+
+```{r}
+prod <- prod |> rename(
+  cuenta_agrobanco      = P908_1,                                                          # P908_2 es el Banco de la Nación: no cuenta
+  cuenta_caja_municipal = P908_3,
+  cuenta_caja_rural     = P908_4,
+  cuenta_banca_privada  = P908_5,
+  cuenta_financiera     = P908_6,
+  cuenta_cooperativa    = P908_7,
+  cuenta_otra           = P908_8)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["FIN-04"]] <- si_no(si(prod$tiene_cuenta) & alguna("cuenta_"), respondio)
+
+resumen("FIN-04")
+```
+
+### Subíndice de Financiamiento
+
+**SFIN = (FIN-01 + FIN-03 + Ahorro) ÷ 3, donde Ahorro = (FIN-02 + FIN-04) ÷ 2**
+
+FIN-04 es parte de FIN-02: quien tiene cuenta en una caja suma en los dos. Por eso juntos cuentan como un solo componente. Se necesitan al menos 2 indicadores con dato. Quien no tiene parcelas no tiene FIN-03: se promedian los otros dos componentes.
+
+| | |
+|:------|:----------------------|
+| **Ejemplo inventado** | Luis no tiene crédito ni título, pero sí una cuenta en una caja: Ahorro = 100 → (0 + 0 + 100) ÷ 3 = **33 puntos**. |
+
+```{r}
+ahorro      <- (puntos[["FIN-02"]] + puntos[["FIN-04"]]) / 2
+componentes <- cbind(puntos[["FIN-01"]], puntos[["FIN-03"]], ahorro)
+con_dato    <- rowSums(!is.na(as.data.frame(puntos[paste0("FIN-0", 1:4)])))
+
+subindice[["Financiamiento"]] <- if_else(con_dato >= 2, rowMeans(componentes, na.rm = TRUE), NA)
+
+resumen("Financiamiento", subindice[["Financiamiento"]])
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7.2
+#| fig-height: 5.6
+#| fig-dpi: 150
+grafico("Financiamiento")
+```
+
+# 8. Resiliencia {#resiliencia}
+
+¿Qué tan preparado está para una mala campaña?
+
+### RES-01 · Porcentaje del valor de la producción que no proviene del producto principal {#res-01}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si depende de un solo producto. |
+| **Fórmula** | (valor total − valor del producto principal) ÷ valor total × 100 |
+| **A quién se aplica** | Productores con producción agrícola o pecuaria. |
+| **Escala 0–100** | Ya está en 0–100: 0 % = un solo producto |
+| **Ejemplo inventado** | Ana produce S/ 6 000 de papa, S/ 3 000 de leche y S/ 1 000 de cuyes. Lo que no es papa es 4 000 de 10 000 → **40 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("RES-01")
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+AVES <- c(9, 10, 14, 15, 16, 25, 26, 27)                                                   # patos, pavos, pollos, gallinas, gansos…: cuentan como un solo producto
+productos <- bind_rows(
+  transmute(cultivo,   id, producto = cultivo, valor),
+  transmute(pecuarios, id, producto = 20000 + producto, valor),                            # 20000 y 30000 evitan que se confundan los códigos
+  transmute(animales,  id, producto = 30000 + if_else(especie %in% AVES, 900, especie), valor)) |>
+  filter(!is.na(valor)) |>
+  summarise(.by = c(id, producto), valor = sum(valor)) |>
+  arrange(desc(valor))                                                                     # el principal queda primero
+
+total     <- suma(productos$valor, productos$id)
+principal <- productos$valor[match(prod$id, productos$id)]
+
+puntos[["RES-01"]] <- if_else(total > 0, (total - principal) / total * 100, NA)
+
+resumen("RES-01")
+```
+
+### RES-02 · Porcentaje de productores que usan información agroclimática {#res-02}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si se anticipa al clima. |
+| **Fórmula** | 100 si usó información agroclimática (temperatura, lluvias, viento); 0 si no |
+| **A quién se aplica** | Todos los productores. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("RES-02")
+```
+
+```{r}
+prod <- prod |> rename(info_clima = P707_5)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["RES-02"]] <- si_no(si(prod$info_clima), !is.na(prod$info_clima))
+
+resumen("RES-02")
+```
+
+### RES-03 · Porcentaje del hato que murió por causas prevenibles {#res-03}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Cuánto de su ganado murió por causas que podía evitar. |
+| **Fórmula** | valor de los animales muertos por causas prevenibles ÷ valor del hato × 100. Prevenibles: pobreza de pasturas, falta de forraje, falta de control sanitario y falta de infraestructura. Si una especie tuvo muertes sin causa marcada, esa especie no se cuenta |
+| **A quién se aplica** | Productores con crianza. |
+| **Escala 0–100** | 0 % = 100 puntos · 53,7 % (percentil 99 de 2022) = 0 puntos |
+| **Ejemplo inventado** | El hato de Teodoro vale S/ 5 000 y perdió S/ 1 000. Marcó dos causas y solo una era prevenible: cuenta la mitad, 10 % → **81 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("RES-03")
+```
+
+```{r}
+animales <- animales |> rename(
+  muertos                         = P403A_7_ENT,
+  animales_al_inicio              = P402A,
+  nacidos                         = P403A_1,
+  comprados                       = P403A_2,
+  recibidos                       = P403A_3,
+  muerte_evitable_pasturas        = P403C_1,
+  muerte_evitable_forraje         = P403C_2,
+  muerte_evitable_sanidad         = P403C_4,
+  muerte_evitable_infraestructura = P403C_6,
+  muerte_otra_agua                = P403C_3,
+  muerte_otra_accidente           = P403C_5,
+  muerte_otra_helada              = P403C_7,
+  muerte_otra_estiaje             = P403C_8,
+  muerte_otra_causa               = P403C_9)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+cuantas <- function(inicio) rowSums(select(animales, starts_with(inicio)) == 1, na.rm = TRUE)
+animales <- animales |> mutate(
+  parte_evitable = if_else(cuantas("muerte_") > 0, cuantas("muerte_evitable_") / cuantas("muerte_"), 0),      # si marcó dos causas y una era evitable: la mitad
+  precio_fijo    = buscar(especie, precio_animal),
+  valor_muertos  = coalesce(muertos, 0) * parte_evitable * precio_fijo,
+  valor_hato     = (coalesce(animales_al_inicio, 0) + coalesce(nacidos, 0) + coalesce(comprados, 0) + coalesce(recibidos, 0)) * precio_fijo,
+  valor_hato     = if_else(coalesce(muertos, 0) > 0 & cuantas("muerte_") == 0, 0, valor_hato))                # murieron y no marcó la causa: no se cuenta
+hato <- suma(animales$valor_hato, animales$id)
+
+valor[["RES-03"]] <- if_else(hato > 0, pmin(suma(animales$valor_muertos, animales$id) / hato * 100, 100), NA)
+de_2022 <- which(prod$anio == 2022 & !is.na(valor[["RES-03"]]))
+LIMITES[["RES-03"]] <- c(percentil(valor[["RES-03"]][de_2022], prod$peso[de_2022], 0.99), 0)
+puntos[["RES-03"]]  <- pmax(100 * (1 - valor[["RES-03"]] / LIMITES[["RES-03"]][1]), 0)
+
+resumen("RES-03")
+```
+
+### RES-04 · Porcentaje de productores pecuarios que conservan forraje {#res-04}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si guarda alimento para sus animales en la época seca. |
+| **Fórmula** | 100 si conserva forraje como heno o ensilado; 0 si no |
+| **A quién se aplica** | Productores con crianza. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("RES-04")
+```
+
+```{r}
+prod <- prod |> rename(conserva_forraje = P501A_15)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["RES-04"]] <- si_no(si(prod$conserva_forraje), con_crianza)
+
+resumen("RES-04")
+```
+
+### Subíndice de Resiliencia
+
+**SRES = promedio de RES-01 a RES-04**
+
+Se necesitan al menos 2 indicadores con dato. A quien no cría animales solo se le aplican RES-01 y RES-02.
+
+```{r}
+subindice[["Resiliencia"]] <- promedio(paste0("RES-0", 1:4), minimo = 2)
+
+resumen("Resiliencia", subindice[["Resiliencia"]])
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7.2
+#| fig-height: 5.6
+#| fig-dpi: 150
+grafico("Resiliencia")
+```
+
+# 9. Calidad {#calidad}
+
+¿Produce, protege y guarda alimentos seguros para quien los consume?
+
+### CAL-01 · Porcentaje de usuarios de plaguicidas que los aplican de forma segura para el alimento {#cal-01}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si aplica plaguicidas sin poner en riesgo el alimento. |
+| **Fórmula** | 100 si cumple las tres: dosis del envase, solo en los cultivos indicados y tiempo de espera hasta la cosecha; 0 si falla en alguna |
+| **A quién se aplica** | Productores que usan plaguicidas. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("CAL-01")
+```
+
+```{r}
+prod <- prod |> rename(
+  plaguicida_dosis   = P321B,
+  plaguicida_cultivo = P322B,
+  plaguicida_espera  = P323B)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+cumple_las_tres <- si(prod$plaguicida_dosis) & si(prod$plaguicida_cultivo) & si(prod$plaguicida_espera)
+
+puntos[["CAL-01"]] <- si_no(cumple_las_tres, si(prod$usa_plaguicidas))
+
+resumen("CAL-01")
+```
+
+### CAL-02 · Puntaje de disposición adecuada de los envases vacíos de plaguicidas {#cal-02}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si se deshace bien de los envases de plaguicidas. |
+| **Fórmula** | 100 si hace triple lavado o los deja en un almacén temporal, y no los quema, entierra, arroja al agua ni deja en el campo; 50 si hace de las dos; 0 si solo hace malas prácticas o ninguna |
+| **A quién se aplica** | Productores que usan plaguicidas. |
+| **Escala 0–100** | Solo buenas prácticas = 100 · buenas y malas = 50 · resto = 0. En el departamento es un puntaje promedio, no un porcentaje. |
+| **Ejemplo inventado** | Luis hace triple lavado, pero después quema los envases → **50 puntos**. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("CAL-02")
+```
+
+```{r}
+prod <- prod |> rename(
+  envase_mal_quema    = P326B_1,
+  envase_mal_entierra = P326B_2,
+  envase_mal_agua     = P326B_3,
+  envase_mal_campo    = P326B_4,
+  envase_bien_lavado  = P326B_5,
+  envase_bien_almacen = P326B_6)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+bien <- alguna("envase_bien_")
+mal  <- alguna("envase_mal_")
+
+puntos[["CAL-02"]] <- case_when(!si(prod$usa_plaguicidas) ~ NA, bien & !mal ~ 100, bien & mal ~ 50, .default = 0)
+
+resumen("CAL-02")
+```
+
+### CAL-03 · Puntaje de prácticas sanitarias en la crianza {#cal-03}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si previene enfermedades en sus animales. |
+| **Fórmula** | número de prácticas que aplica, de 9: limpieza, área de desinfección, aislar animales nuevos o enfermos, registro de vacunas, vacunas, certificado de tránsito, buenas prácticas de ordeño o de esquila |
+| **A quién se aplica** | Productores con crianza. |
+| **Escala 0–100** | 0 prácticas = 0 · 1 = 33 · 2 = 67 · 3 o más = 100. En el departamento es un puntaje promedio, no un porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("CAL-03")
+```
+
+```{r}
+prod <- prod |> rename(
+  sanidad_limpieza         = P501A_1,
+  sanidad_desinfeccion     = P501A_2,
+  sanidad_aisla_nuevos     = P501A_3,
+  sanidad_aisla_enfermos   = P501A_4,
+  sanidad_registro_vacunas = P501A_5,
+  sanidad_vacunas          = P501A_7,
+  sanidad_certificado      = P501A_9,
+  sanidad_ordeno           = P501A_16F,
+  sanidad_esquila          = P501A_16G)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["CAL-03"]] <- por_practicas("sanidad_", con_crianza)
+
+resumen("CAL-03")
+```
+
+### CAL-04 · Porcentaje de productores que almacenan su producción en condiciones adecuadas {#cal-04}
+
+| | |
+|:------|:----------------------|
+| **Qué mide** | Si guarda sus alimentos donde no se malogran ni se contaminan. |
+| **Fórmula** | 100 si guarda en lugar refrigerado o cuarto seguro y ventilado, y nada a la intemperie ni en cuarto no adecuado; 0 si no |
+| **A quién se aplica** | Productores que almacenan su producción. Quien vende todo de inmediato queda vacío. |
+| **Escala 0–100** | Sí = 100 · No = 0. En el departamento queda como porcentaje. |
+
+**Paso 1 · De la ENA al nombre**
+
+```{r}
+#| echo: false
+variables("CAL-04")
+```
+
+```{r}
+prod <- prod |> rename(
+  almacen_bien_refrigerado = P606_1,
+  almacen_bien_ventilado   = P606_3,
+  almacen_mal_intemperie   = P606_2,
+  almacen_mal_inadecuado   = P606_4,
+  almacen_otro             = P606_5)
+```
+
+**Paso 2 · Cálculo**
+
+```{r}
+puntos[["CAL-04"]] <- si_no(alguna("almacen_bien_") & !alguna("almacen_mal_"), alguna("almacen_"))
+
+resumen("CAL-04")
+```
+
+### Subíndice de Calidad
+
+**SCAL = promedio de CAL-01 a CAL-04**
+
+Basta un indicador con dato.
+
+```{r}
+subindice[["Calidad"]] <- promedio(paste0("CAL-0", 1:4), minimo = 1)
+
+resumen("Calidad", subindice[["Calidad"]])
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7.2
+#| fig-height: 5.6
+#| fig-dpi: 150
+grafico("Calidad")
+```
+
+# 10. Índice de Competitividad Regional Agrario {#indice}
+
+**ICRA = (Productividad + Mercado + Tecnología + Sostenibilidad + Financiamiento + Resiliencia + Calidad) ÷ 7**
+
+Es el promedio simple de los siete subíndices del departamento. Cada subíndice pesa lo mismo, 14,3 %, tenga cuatro, cinco o seis indicadores.
+
+| | |
+|:------|:----------------------|
+| **Ejemplo inventado** | Un departamento obtiene 60 en Productividad, 40 en Mercado, 30 en Tecnología, 60 en Sostenibilidad, 20 en Financiamiento, 40 en Resiliencia y 50 en Calidad. Suman 300, entre 7 → **42,9 puntos**. |
+
+```{r}
+SUBINDICES <- names(subindice)   # los siete, calculados en las secciones 3 a 9
+
+# Puntaje: promedio simple de los siete subíndices del departamento
+indice <- bind_rows(RES[SUBINDICES]) |>
+  summarise(.by = c(anio, departamento), promedio = mean(promedio), con_dato = n())
+stopifnot(all(indice$con_dato == 7))
+
+# Margen de error: junta lo que cada grupo de vecinos se aparta del promedio en los siete subíndices
+desvios <- bind_rows(lapply(SUBINDICES, \(s) {
+  d <- prod |> transmute(anio, departamento, upm, peso, x = subindice[[s]]) |> filter(!is.na(x))
+  bind_rows(d, mutate(d, departamento = 0)) |>
+    mutate(.by = c(anio, departamento), desvio = peso * (x - sum(peso * x) / sum(peso)) / sum(peso) / 7)
+}))
+margenes <- desvios |>
+  summarise(.by = c(anio, departamento, upm), desvio = sum(desvio)) |>
+  summarise(.by = c(anio, departamento), margen = 1.96 * sqrt(n() * var(desvio)))
+casos <- bind_rows(prod, mutate(prod, departamento = 0)) |> count(anio, departamento, name = "casos")
+
+RES[["ICRA"]] <- indice |> select(-con_dato) |> left_join(margenes, by = c("anio", "departamento")) |> left_join(casos, by = c("anio", "departamento"))
+destacados("ICRA")
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7.2
+#| fig-height: 5.6
+#| fig-dpi: 150
+grafico("ICRA", "Índice de Competitividad Regional Agrario")
+```
+
+## Resultados por departamento {#resultados}
+
+Índice y subíndices en 2025. Los puestos cambian por décimas, así que no se numeran: se forman tres grupos con el margen de error (±).
+
+- **Alto:** su puntaje supera al del Perú, aun restándole el margen.
+- **Bajo:** queda por debajo del Perú, aun sumándole el margen.
+- **Medio:** no se distingue del Perú.
+
+```{r}
+resultados <- bind_rows(RES, .id = "codigo") |> arrange(match(codigo, names(RES)), anio, departamento)
+
+de_2025 <- filter(resultados, anio == 2025)
+de_2025 |> filter(codigo %in% SUBINDICES) |> select(departamento, codigo, promedio) |>
+  tidyr::pivot_wider(names_from = codigo, values_from = promedio) |>
+  left_join(de_2025 |> filter(codigo == "ICRA") |> select(departamento, ICRA = promedio, `±` = margen), by = "departamento") |>
+  mutate(peru = ICRA[departamento == 0], Grupo = case_when(departamento == 0 ~ "", ICRA - `±` > peru ~ "Alto", ICRA + `±` < peru ~ "Bajo", .default = "Medio")) |>
+  arrange(match(Grupo, c("", "Alto", "Medio", "Bajo")), desc(ICRA)) |>
+  mutate(`2025` = if_else(departamento == 0, "**Perú**", DPTO[as.character(departamento)])) |>
+  select(`2025`, Grupo, ICRA, `±`, all_of(SUBINDICES)) |>
+  cuadro()
+```
+
+Promedio nacional por año. La columna «‖» recuerda que 2022 viene de otra muestra.
+
+```{r}
+resultados |> filter(departamento == 0, codigo %in% c("ICRA", SUBINDICES)) |> arrange(codigo != "ICRA") |> select(Perú = codigo, anio, promedio) |>
+  tidyr::pivot_wider(names_from = anio, values_from = promedio) |> mutate(`‖` = "‖", .after = `2022`) |> cuadro()
+```
+
+# 11. Comprobaciones {#comprobaciones}
+
+## Contra las cifras que publica el INEI
+
+El INEI publica algunas de estas preguntas en *Principales Resultados de la ENA 2022–2025*. Con las mismas tablas se obtienen sus mismas cifras.
+
+```{r}
+pct <- function(cumple, universo) prod |> mutate(cumple = cumple, universo = universo) |> filter(universo) |> summarise(.by = anio, p = 100 * sum(peso * cumple) / sum(peso)) |> pull(p)
+propietarios <- prod$id %in% parcelas$id[si(parcelas$propietario)]
+
+calculado <- rbind(
+  "Recibió capacitación"                = pct(si(prod$recibio_capacitacion), !is.na(prod$recibio_capacitacion)),
+  "Recibió asistencia técnica"          = pct(si(prod$recibio_asistencia), !is.na(prod$recibio_asistencia)),
+  "Tuvo cuenta de ahorro"               = pct(si(prod$tiene_cuenta), !is.na(prod$tiene_cuenta)),
+  "Obtuvo el crédito que pidió"         = pct(si(prod$obtuvo_credito), !is.na(prod$obtuvo_credito)),
+  "Usó el crédito en su actividad"      = pct(!si(prod$credito_en_otra_cosa), si(prod$obtuvo_credito)),
+  "Título inscrito, entre propietarios" = pct(prod$id %in% inscritas$id, propietarios))
+inei <- rbind(c(6.6, 7.2, 6.5, 7.4), c(3.8, 3.2, 3.1, 3.7), c(21.3, 27.1, 28.9, 29.4), c(91.3, 89.5, 94.7, 92.5), c(80.6, 79.5, 87.9, 90.3), c(19.9, 14.7, 16.1, 15.7))
+diferencia <- max(abs(round(calculado, 1) - inei))
+
+bind_rows(data.frame(que = rownames(calculado), fuente = "este cálculo", calculado), data.frame(que = rownames(calculado), fuente = "INEI", inei)) |>
+  arrange(match(que, rownames(calculado)), fuente == "INEI") |> cuadro(c("% de productores", "Fuente", ANIOS))
+```
+
+La mayor diferencia entre las 24 cifras es de **`r con_coma(diferencia)` puntos porcentuales**.
+
+## Contra los límites escritos en las fichas
+
+Los límites calculados arriba coinciden con los de las fichas técnicas.
+
+```{r}
+fichas <- list("PRO-01" = c(101, 66476), "PRO-02" = c(55, 93788), "PRO-03" = c(26, 345), "PRO-04" = c(10, 470), "RES-03" = c(53.7, 0))
+for (k in names(fichas)) stopifnot(abs(LIMITES[[k]] - fichas[[k]]) < 1)
+
+data.frame(codigo = names(LIMITES), do.call(rbind, LIMITES)) |> cuadro(c("Límites de 2022", "0 puntos", "100 puntos"))
+```
+
+```{r}
+#| include: false
+stopifnot(length(puntos) == 33, length(subindice) == 7, diferencia <= 0.11)
+# El cuadro de variables y el código dicen lo mismo: ninguna variable del cuadro quedó sin renombrar
+tablas <- list(productores = prod, hogar = hogar, cultivos = cultivos, perdidos = perdidos, pecuarios = pecuarios, semillas = semillas, animales = animales, parcelas = parcelas, usos = usos,
+               maquinaria = maquinaria, deriv_agr = deriv_agr, deriv_pec = deriv_pec)
+for (i in which(DICCIONARIO$tabla %in% names(tablas) & !grepl(" a ", DICCIONARIO$nombre))) {
+  n <- strsplit(DICCIONARIO$nombre[i], ", ")[[1]]
+  if (!all(n %in% names(tablas[[DICCIONARIO$tabla[i]]]))) stop("No está en el código: ", DICCIONARIO$nombre[i], " (", DICCIONARIO$seccion[i], ")")
+}
+```
+
+# 12. Qué tener en cuenta al leer los resultados {#cautelas}
+
+- **2022 y 2023 no se comparan.** Cambió la muestra (ver sección 1).
+- **TEC-01** todavía sube en parte por el registro de mochilas fumigadoras, aunque el equipo ya vale solo 50.
+- **Seis indicadores son puntajes, no porcentajes:** TEC-01, SOS-01, SOS-02, SOS-04, CAL-02 y CAL-03.
+- **TEC-02** se calcula sobre la superficie de los lotes que se riegan. El INEI publica el riego sobre la superficie cosechada, por eso sus porcentajes no coinciden con los de aquí desde 2023.
+- **Riego en la selva:** Loreto, Madre de Dios y Ucayali tienen muy pocos productores con riego en la muestra (entre 1 y 25 en 2025). Sus puntajes en TEC-02 y SOS-02 no son confiables.
+- **PRO-01 en 2022:** los productores sin parcela registrada no tienen este puntaje, porque no se conoce la unidad en que declararon su superficie.
+- **Leche y lana en 2022:** muchos productores declaran exactamente el mismo precio (77 % en leche de vaca), que parece asignado. Si se usan los precios de 2023 en leche y lana, ningún departamento se mueve más de un puesto.
+- **Pesos iguales:** es una decisión de método, no un resultado de los datos. Con otros pesos, el orden de los departamentos puede cambiar.
+- **Diferencias pequeñas:** si los márgenes de error de dos departamentos se cruzan mucho, no se puede afirmar que uno esté por encima del otro.
+
+```{r}
+#| include: false
+dir.create("resultados", showWarnings = FALSE)
+resultados |> mutate(nombre = unname(DPTO[as.character(departamento)])) |> arrow::write_parquet("resultados/departamentos.parquet")
+bind_rows(lapply(c("PRO-01", "PRO-02", "PRO-03", "PRO-04"), \(k) prod |> transmute(codigo = k, anio, departamento, peso, x = valor[[k]]) |> filter(!is.na(x)) |>
+  summarise(.by = c(codigo, anio, departamento), mediana = percentil(x, peso, 0.5)))) |> arrow::write_parquet("resultados/valores_en_su_unidad.parquet")
+```
