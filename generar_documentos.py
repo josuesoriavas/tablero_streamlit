@@ -1,7 +1,7 @@
 """Genera los documentos descargables del tablero ICRA en static/:
 
-  static/fichas/ficha_<departamento>.pdf            resultados de cada departamento (y su vista previa .png)
-  static/fichas/fichas_departamentales_ICRA.zip
+  static/fichas/ficha_<departamento>_<año>.pdf      resultados de cada departamento en cada año (y su vista previa .png)
+  static/fichas/fichas_departamentales_ICRA_<año>.zip
   static/docs/indicadores/ficha_<codigo>.pdf        ficha técnica de cada indicador, tomada del Word final de fichas
   static/docs/subindices/ficha_<subíndice>.pdf      ficha técnica de cada subíndice, tomada del mismo Word
   static/docs/fichas_tecnicas_{indicadores,subindices}_ICRA.pdf
@@ -33,7 +33,9 @@ import fitz  # PyMuPDF, para la vista previa
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+import PIL.Image
 from matplotlib.patches import Polygon as MPoly
+from reportlab import rl_config
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -44,6 +46,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
+rl_config.useA85 = 0          # imágenes en binario: PDF más ligeros
 BASE = Path(__file__).parent
 DAT, OUT = BASE / 'datos', BASE / 'static'
 CALCULO = BASE.parent / 'calculo_ICRA_final'
@@ -140,8 +143,7 @@ def ind_val(anio, amb, ind):
 
 
 ANIOS = sorted({int(r['anio']) for r in VAL})
-ULT, PREV = ANIOS[-1], ANIOS[-2]
-DEPS = sorted(deptos(ULT, 'ICPA'), key=lambda d: unicodedata.normalize('NFD', d))
+DEPS = sorted(deptos(ANIOS[-1], 'ICPA'), key=lambda d: unicodedata.normalize('NFD', d))
 GEOS = {r['ambito']: json.loads(r['geometry']) if isinstance(r['geometry'], str) else r['geometry'] for r in MAPA}
 
 # ---------- gráficos ----------
@@ -149,8 +151,10 @@ def png(fig, dpi=200):
     buf = io.BytesIO()
     fig.savefig(buf, format='png', dpi=dpi, bbox_inches='tight', pad_inches=0.02, transparent=False, facecolor='white')
     plt.close(fig)
-    buf.seek(0)
-    return buf
+    ligera = io.BytesIO()                                                # 64 colores bastan para estos gráficos y pesan la mitad
+    PIL.Image.open(buf).convert('RGB').quantize(64, dither=PIL.Image.Dither.NONE).save(ligera, 'PNG')
+    ligera.seek(0)
+    return ligera
 
 
 def anillos(geom):
@@ -216,6 +220,8 @@ def imagen(buf, ancho):
 def pagina(etiqueta):
     def dibujar(c, doc):
         W, H = A4
+        for fuente in ('Arial', 'Arial-Bold'):                           # mismas letras y en el mismo orden: todas las fichas incrustan la misma tipografía
+            pdfmetrics.getFont(fuente).splitString('áéíóúñÁÉÍÓÚÑ–−±·■«»—', c._doc)
         c.saveState()
         c.drawImage(str(LOGO), 15 * mm, H - 21 * mm, width=48 * mm, height=48 * mm * 201 / 993, mask='auto')
         c.setFont('Arial-Bold', 8.5)
@@ -263,67 +269,72 @@ def color_brecha(b, lim):
 
 
 # ---------- ficha departamental ----------
-def ficha_departamento(dep, ruta):
-    r, a, n = deptos(ULT, 'ICPA')[dep], deptos(PREV, 'ICPA')[dep], nac(ULT, 'ICPA')
-    rc = next(x for x in CAMBIO if x['ambito'] == dep and int(x['anio']) == ULT)
+def ficha_departamento(dep, anio, ruta):
+    """Resultados del departamento en ese año; los puntajes de los años anteriores van al lado, como referencia."""
+    anios = [x for x in ANIOS if x <= anio]
+    periodo = f'{anios[0]}–{anio}' if len(anios) > 1 else str(anio)
+    libre = 16 * mm * (len(ANIOS) - len(anios))                          # ancho de los años que no van en esta ficha
+    r, n = deptos(anio, 'ICPA')[dep], nac(anio, 'ICPA')
+    rc = next((x for x in CAMBIO if x['ambito'] == dep and int(x['anio']) == anio), None)       # el primer año no tiene con qué compararse
     H = [Paragraph(esc(dep), S['h1']), Spacer(1, 3),
-         Paragraph(f'Resultados del Índice de Competitividad Regional Agrario, {ANIOS[0]}–{ULT}', S['sub']), Spacer(1, 10)]
+         Paragraph(f'Resultados del Índice de Competitividad Regional Agrario, {periodo}', S['sub']), Spacer(1, 10)]
 
     def caja(et, valor, nota):
         return [Paragraph(et, S['et']), Paragraph(valor, S['kpi']), Paragraph(nota, S['kpi2'])]
     cajas = [
-        caja(f'ICRA {ULT}', f1(r['valor']), f'± {f1(r["margen"])} de margen de error'),
-        caja(f'Nivel {ULT}', NIV_TXT[r['niv']], 'frente al promedio nacional'),
-        caja(f'Promedio nacional {ULT}', f1(n), f'{f1(r["valor"] - n, True)} puntos de brecha'),
-        caja(f'Cambio {PREV}–{ULT}', f1(rc['cambio'], True), 'supera el margen de error' if rc['significativo'] == 'Sí' else 'dentro del margen de error'),
+        caja(f'ICRA {anio}', f1(r['valor']), f'± {f1(r["margen"])} de margen de error'),
+        caja(f'Nivel {anio}', NIV_TXT[r['niv']], 'frente al promedio nacional'),
+        caja(f'Promedio nacional {anio}', f1(n), f'{f1(r["valor"] - n, True)} puntos de brecha'),
     ]
-    k = Table([cajas], colWidths=[45 * mm] * 4)
+    if rc:
+        cajas.append(caja(f'Cambio {anios[-2]}–{anio}', f1(rc['cambio'], True), 'supera el margen de error' if rc['significativo'] == 'Sí' else 'dentro del margen de error'))
+    k = Table([cajas], colWidths=[180 * mm / len(cajas)] * len(cajas))
     k.setStyle(TableStyle([('BOX', (0, 0), (-1, -1), 0.6, colors.HexColor(LINEA)), ('INNERGRID', (0, 0), (-1, -1), 0.6, colors.HexColor(LINEA)),
                            ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('TOPPADDING', (0, 0), (-1, -1), 7), ('BOTTOMPADDING', (0, 0), (-1, -1), 7)]))
     H += [k, Spacer(1, 10)]
 
     leyenda = Paragraph(' '.join(f'<font color="{c}">■</font> {t}' for c, t in zip(NIV_COL, NIV_TXT)), S['chico'])
-    izq = [Paragraph(f'Nivel del ICRA por departamento, {ULT}', S['h3']), imagen(fig_mapa('ICPA', ULT, dep), 52 * mm), leyenda]
-    der = [Paragraph(f'Subíndices frente al promedio nacional, {ULT}', S['h3']), imagen(fig_subindices(dep, ULT), 118 * mm)]
+    izq = [Paragraph(f'Nivel del ICRA por departamento, {anio}', S['h3']), imagen(fig_mapa('ICPA', anio, dep), 52 * mm), leyenda]
+    der = [Paragraph(f'Subíndices frente al promedio nacional, {anio}', S['h3']), imagen(fig_subindices(dep, anio), 118 * mm)]
     fila = Table([[izq, der]], colWidths=[60 * mm, 120 * mm])
     fila.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 0)]))
     H += [fila, Spacer(1, 6), Paragraph('Resultados por subíndice', S['h2'])]
 
-    datos = [[Paragraph(t, S['th']) for t in ['Subíndice', *map(str, ANIOS), '± margen', f'Nacional {ULT}', 'Brecha', f'Nivel {ULT}']]]
+    datos = [[Paragraph(t, S['th']) for t in ['Subíndice', *map(str, anios), '± margen', f'Nacional {anio}', 'Brecha', f'Nivel {anio}']]]
     estilo, brechas = [('ALIGN', (1, 0), (-1, -1), 'RIGHT')], []
     for i, s in enumerate(['ICPA', *SUBS]):
-        v, ns = {x: deptos(x, s)[dep] for x in ANIOS}, nac(ULT, s)
-        b = v[ULT]['valor'] - ns
+        v, ns = {x: deptos(x, s)[dep] for x in anios}, nac(anio, s)
+        b = v[anio]['valor'] - ns
         if i:
-            brechas.append((s, b, v[ULT]['niv']))
-        datos.append([Paragraph(f'{i}. {s}' if i else '<b>ICRA</b>', S['td']), *(f1(v[x]['valor']) for x in ANIOS), f1(v[ULT]['margen']), f1(ns), f1(b, True),
-                      NIV_TXT[v[ULT]['niv']]])
-        estilo += [('BACKGROUND', (-1, i + 1), (-1, i + 1), colors.HexColor(NIV_COL[v[ULT]['niv']])),
-                   ('TEXTCOLOR', (-1, i + 1), (-1, i + 1), colors.white if v[ULT]['niv'] < 2 else colors.HexColor(INK)),
+            brechas.append((s, b, v[anio]['niv']))
+        datos.append([Paragraph(f'{i}. {s}' if i else '<b>ICRA</b>', S['td']), *(f1(v[x]['valor']) for x in anios), f1(v[anio]['margen']), f1(ns), f1(b, True),
+                      NIV_TXT[v[anio]['niv']]])
+        estilo += [('BACKGROUND', (-1, i + 1), (-1, i + 1), colors.HexColor(NIV_COL[v[anio]['niv']])),
+                   ('TEXTCOLOR', (-1, i + 1), (-1, i + 1), colors.white if v[anio]['niv'] < 2 else colors.HexColor(INK)),
                    ('TEXTCOLOR', (-2, i + 1), (-2, i + 1), colors.HexColor(VERDE if b >= 0 else '#c2410c')), ('FONT', (-2, i + 1), (-2, i + 1), 'Arial-Bold', 8)]
     for x in datos[0][1:]:
         x.style = S['thd']
     estilo += [('FONT', (0, 1), (-1, 1), 'Arial-Bold', 8), ('LINEBELOW', (0, 1), (-1, 1), 0.8, colors.HexColor('#c9d0da'))]
-    H += [tabla(datos, [48 * mm, 16 * mm, 16 * mm, 16 * mm, 20 * mm, 24 * mm, 18 * mm, 22 * mm], estilo), Spacer(1, 8)]
+    H += [tabla(datos, [48 * mm + libre, *[16 * mm] * len(anios), 20 * mm, 24 * mm, 18 * mm, 22 * mm], estilo), Spacer(1, 8)]
 
     def lista(niv):
         x = sorted((b for b in brechas if b[2] == niv), key=lambda b: -abs(b[1]))
         return ', '.join(f'{esc(s)} ({f1(b, True)})' for s, b, _ in x) or 'ninguno'
     H.append(KeepTogether([Paragraph('Fortalezas y desafíos', S['h2']),
                            Paragraph(f'<b>Por encima del promedio nacional:</b> {lista(0)}.<br/><b>Por debajo:</b> {lista(2)}.<br/>'
-                                     f'<b>No se distinguen del promedio:</b> {lista(1)}.<br/>Entre paréntesis, la brecha en puntos en {ULT}.', S['p']),
+                                     f'<b>No se distinguen del promedio:</b> {lista(1)}.<br/>Entre paréntesis, la brecha en puntos en {anio}.', S['p']),
                            Spacer(1, 6), Paragraph(METODO, S['chico'])]))
 
-    H += [PageBreak(), Paragraph(f'Indicadores de {esc(dep)}, {ANIOS[0]}–{ULT}', S['h2']),
-          Paragraph(f'Puntaje de 0 a 100 de cada indicador: más es mejor. Brecha = departamento − promedio nacional en {ULT}; verde por encima, naranja por debajo. '
-                    '* Dato poco preciso: margen de error mayor de 10 puntos o menos de 30 productores en la muestra.', S['chico']), Spacer(1, 5)]
-    datos = [[Paragraph(t, S['th']) for t in ['Indicador', *map(str, ANIOS), f'Nacional {ULT}', 'Brecha']]]
+    H += [PageBreak(), Paragraph(f'Indicadores de {esc(dep)}, {periodo}', S['h2']),
+          Paragraph(f'Puntaje de 0 a 100 de cada indicador: más es mejor. Brecha = departamento − promedio nacional en {anio}; verde por encima, naranja por debajo. '
+                    '*&nbsp;Dato poco preciso: margen de error mayor de 10 puntos o menos de 30 productores en la muestra.', S['chico']), Spacer(1, 5)]
+    datos = [[Paragraph(t, S['th']) for t in ['Indicador', *map(str, anios), f'Nacional {anio}', 'Brecha']]]
     estilo = [('ALIGN', (1, 0), (-1, -1), 'RIGHT')]
     for i, s in enumerate(SUBS, 1):
-        datos.append([Paragraph(f'<b>{i}. {esc(s)}</b>', S['td'])] + [''] * (len(ANIOS) + 2))
+        datos.append([Paragraph(f'<b>{i}. {esc(s)}</b>', S['td'])] + [''] * (len(anios) + 2))
         fi = len(datos) - 1
         estilo += [('SPAN', (0, fi), (-1, fi)), ('BACKGROUND', (0, fi), (-1, fi), colors.HexColor('#eef3f0'))]
-        filas = [(c, [ind_val(x, dep, c['indicador']) for x in ANIOS], ind_val(ULT, 'Nacional', c['indicador'])['valor']) for c in CAT if c['subindice'] == s]
+        filas = [(c, [ind_val(x, dep, c['indicador']) for x in anios], ind_val(anio, 'Nacional', c['indicador'])['valor']) for c in CAT if c['subindice'] == s]
         lim = max(abs(v[-1]['valor'] - ni) for _, v, ni in filas)
         for c, v, ni in filas:
             b = v[-1]['valor'] - ni
@@ -332,8 +343,8 @@ def ficha_departamento(dep, ruta):
             estilo += [('BACKGROUND', (-1, fi), (-1, fi), color_brecha(b, lim)), ('FONT', (-1, fi), (-1, fi), 'Arial-Bold', 8)]
     for x in datos[0][1:]:
         x.style = S['thd']
-    H.append(tabla(datos, [92 * mm, 17 * mm, 17 * mm, 17 * mm, 20 * mm, 17 * mm], estilo))
-    documento(ruta, f'Ficha departamental · {dep}', H)
+    H.append(tabla(datos, [92 * mm + libre * 17 / 16, *[17 * mm] * len(anios), 20 * mm, 17 * mm], estilo))
+    documento(ruta, f'Ficha departamental · {dep}, {anio}', H)
 
 
 # ---------- fichas técnicas: salen del Word final, una por página ----------
@@ -413,7 +424,8 @@ def script_en_r(docs):
 
 def vista_previa(pdf, png_ruta, zoom=1.6):
     with fitz.open(str(pdf)) as d:
-        d[0].get_pixmap(matrix=fitz.Matrix(zoom, zoom)).save(str(png_ruta))
+        x = d[0].get_pixmap(matrix=fitz.Matrix(zoom, zoom))
+    PIL.Image.frombytes('RGB', (x.width, x.height), x.samples).quantize(200, dither=PIL.Image.Dither.NONE).save(png_ruta, optimize=True)
 
 
 def main():
@@ -422,14 +434,17 @@ def main():
         c.mkdir(parents=True, exist_ok=True)
     parte = sys.argv[1] if len(sys.argv) > 1 else 'todo'
     if parte in ('todo', 'fichas'):
-        for dep in DEPS:
-            pdf = fichas / f'ficha_{slug(dep)}.pdf'
-            ficha_departamento(dep, pdf)
-            vista_previa(pdf, fichas / f'ficha_{slug(dep)}.png')
-        with zipfile.ZipFile(fichas / 'fichas_departamentales_ICRA.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+        for vieja in fichas.glob('ficha*_*.*'):
+            vieja.unlink()
+        for anio in ANIOS:
             for dep in DEPS:
-                z.write(fichas / f'ficha_{slug(dep)}.pdf', f'ficha_{slug(dep)}.pdf')
-        print(len(DEPS), 'fichas departamentales')
+                pdf = fichas / f'ficha_{slug(dep)}_{anio}.pdf'
+                ficha_departamento(dep, anio, pdf)
+                vista_previa(pdf, pdf.with_suffix('.png'))
+            with zipfile.ZipFile(fichas / f'fichas_departamentales_ICRA_{anio}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+                for dep in DEPS:
+                    z.write(fichas / f'ficha_{slug(dep)}_{anio}.pdf', f'ficha_{slug(dep)}_{anio}.pdf')
+        print(len(DEPS), 'fichas departamentales por año:', *ANIOS)
     if parte in ('todo', 'tecnicas'):
         fichas_tecnicas(docs)
         for viejo in docs.glob('ICRA_calculo_replica.*'):

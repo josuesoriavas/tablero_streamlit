@@ -427,7 +427,7 @@
         <p class="ic-texto">El <b>informe</b> explica los resultados del país, las regiones naturales y los departamentos. El <b>Excel</b> trae todos los puntajes con su margen de error.</p>
         <div class="ic-botones" data-draw="informe_botones" data-source="valores"></div>
         <div class="ic-pill" style="border-top:1px solid var(--line);padding-top:14px">Fichas departamentales</div>
-        <p class="ic-texto">Las fichas resumen, en tres páginas, los resultados del departamento: <b>ICRA de 2023 a 2025</b>, nivel frente al promedio nacional, mapa,
+        <p class="ic-texto">Hay una ficha <b>por año</b>: elige 2023, 2024 o 2025 arriba, en «Año». Cada una resume, en tres páginas, el nivel del departamento, mapa,
           <b>los siete subíndices frente al promedio nacional</b>, fortalezas y desafíos, y el detalle de <b>todos sus indicadores</b>.</p>
         <div class="ic-botones" data-draw="ficha_botones" data-source="valores"></div>
         <div class="ic-tit" style="margin:0 0 8px">Todos los departamentos</div>
@@ -1243,7 +1243,8 @@
       IC_enlace(`app/static/${EXCEL}`, 'ic-btn sec', `${IC_ICODESC}Resultados <small>Excel · ${IC_tam(EXCEL)}</small>`));
   });
   // Con el Perú elegido, la vista previa es la del informe; con un departamento, la de su ficha
-  dash.draw('ficha_titulo', (el) => { el.textContent = ICPA.dep === IC_NAC ? 'Vista previa · Informe' : `Vista previa · Ficha de ${ICPA.dep}`; });
+  const IC_ficha = (dep) => `fichas/ficha_${IC_slug(dep)}_${ICPA.anio}`;      // la del año elegido arriba
+  dash.draw('ficha_titulo', (el) => { el.textContent = ICPA.dep === IC_NAC ? 'Vista previa · Informe' : `Vista previa · Ficha de ${ICPA.dep}, ${ICPA.anio}`; });
   // Los enlaces del índice mueven solo el documento, no el tablero que lo contiene
   const IC_ANCLAS = `<script>document.addEventListener('click', (ev) => {
     const a = ev.target.closest('a[href^="#"]'), d = a && document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))); if (!d) return;
@@ -1260,23 +1261,23 @@
     } catch (e) { delete el.dataset.listo; el.innerHTML = '<p class="ic-texto">No se pudo cargar el documento. Descárgalo con el botón HTML.</p>'; }
   });
   dash.draw('ficha_previa', (el) => {
-    const peru = ICPA.dep === IC_NAC, k = peru ? INFORME : `fichas/ficha_${IC_slug(ICPA.dep)}`;
+    const peru = ICPA.dep === IC_NAC, k = peru ? INFORME : IC_ficha(ICPA.dep);
     const a = document.createElement('a'); a.href = `app/static/${k}.pdf`; a.target = '_blank'; a.rel = 'noopener'; a.title = `Abrir ${peru ? 'el informe' : 'la ficha'} en otra pestaña`;
-    const img = document.createElement('img'); img.src = `app/static/${k}.png`; img.alt = peru ? 'Primera página del informe' : `Primera página de la ficha de ${ICPA.dep}`;
+    const img = document.createElement('img'); img.src = `app/static/${k}.png`; img.alt = peru ? 'Primera página del informe' : `Primera página de la ficha de ${ICPA.dep}, ${ICPA.anio}`;
     a.appendChild(img); el.replaceChildren(a);
   });
   dash.draw('ficha_botones', (el) => {
-    const k = `fichas/ficha_${IC_slug(ICPA.dep)}.pdf`, z = 'fichas/fichas_departamentales_ICRA.zip';
+    const k = `${IC_ficha(ICPA.dep)}.pdf`, z = `fichas/fichas_departamentales_ICRA_${ICPA.anio}.zip`;
     el.replaceChildren(
-      ...(ICPA.dep === IC_NAC ? [] : [IC_enlace(`app/static/${k}`, 'ic-btn', `${IC_ICODESC}Ficha de ${ICPA.dep} <small>PDF · ${IC_tam(k)}</small>`)]),
-      IC_enlace(`app/static/${z}`, 'ic-btn sec', `${IC_ICODESC}Las 24 fichas <small>ZIP · ${IC_tam(z)}</small>`));
+      ...(ICPA.dep === IC_NAC ? [] : [IC_enlace(`app/static/${k}`, 'ic-btn', `${IC_ICODESC}Ficha de ${ICPA.dep} ${ICPA.anio} <small>PDF · ${IC_tam(k)}</small>`)]),
+      IC_enlace(`app/static/${z}`, 'ic-btn sec', `${IC_ICODESC}Las 24 fichas de ${ICPA.anio} <small>ZIP · ${IC_tam(z)}</small>`));
   });
   dash.draw('ficha_lista', (el) => {
     const d = dash.data('valores'); if (IC_espera(el, d)) return;
     el.replaceChildren(...IC_deps(d).map((dep) => {
       const c = document.createElement('div'); c.className = 'ic-dep' + (dep === ICPA.dep ? ' on' : '');
       const b = document.createElement('button'); b.type = 'button'; b.textContent = dep; b.title = `Ver la ficha de ${dep}`; b.addEventListener('click', () => IC_elegirDep(dep));
-      const a = IC_enlace(`app/static/fichas/ficha_${IC_slug(dep)}.pdf`, '', IC_ICODESC); a.title = `Descargar la ficha de ${dep} (PDF)`; a.setAttribute('aria-label', a.title);
+      const a = IC_enlace(`app/static/${IC_ficha(dep)}.pdf`, '', IC_ICODESC); a.title = `Descargar la ficha de ${dep}, ${ICPA.anio} (PDF)`; a.setAttribute('aria-label', a.title);
       c.append(b, a); return c;
     }));
   });
